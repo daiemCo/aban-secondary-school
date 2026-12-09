@@ -576,7 +576,7 @@
         const ADMIN_FAILS_KEY = "aban_admin_fail_count";
         const MAX_ADMIN_ATTEMPTS = 4;
         const LOCK_DURATION_MS = 30000;
-        const ADMIN_PASS_SHA256 = "626378772e2c82f730b731565f199f2c7f334430430381374018249377052f59";
+        let ADMIN_PASS_SHA256 = "";
 
         // تعريف المواد الدراسية لكل قسم حسب الطلب بالضبط
         const SUBJECTS = {
@@ -1187,10 +1187,11 @@
         }
 
         // تهيئة الصفحة عند التحميل (بدون جلب شبكة إضافي في صفحة الزوار إذا الكاش موجود)
-        window.onload = function() {
+        window.onload = async function() {
             updateDates();
             generateNewPin();
             renderSubjectsTable();
+            ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
             if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
                 loadStudentsFromFirebase(true);
             } else {
@@ -1261,6 +1262,9 @@
                 return;
             }
 
+            if (!ADMIN_PASS_SHA256) {
+                ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
+            }
             const enteredHash = await sha256Hex(enteredPass);
 
             if (enteredHash === ADMIN_PASS_SHA256) {
