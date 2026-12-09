@@ -317,6 +317,7 @@
     <nav>
         <div class="nav-container">
             <button class="btn btn-outline" onclick="showSection('visitor-section')">🏠 صفحة استعلام الطالبات</button>
+            <span id="firebase-status-badge" style="font-size: 0.85rem; font-weight: 700; color: var(--secondary);">☁️ Firebase متصل</span>
             <button class="btn btn-primary" id="admin-nav-btn" onclick="openAdminLogin()">🔐 دخول الإدارة (الأدمن)</button>
         </div>
     </nav>
@@ -388,9 +389,12 @@
 
         <!-- 3. لوحة تحكم الأدمن -->
         <section id="admin-dashboard" class="hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px;">
                 <h2 style="color: var(--primary);">⚙️ لوحة تحكم ثانوية أبان</h2>
-                <button class="btn btn-danger" onclick="logoutAdmin()">تسجيل خروج</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="btn btn-outline" onclick="verifyFirebaseConnection()">🔍 التحقق من Firebase</button>
+                    <button class="btn btn-danger" onclick="logoutAdmin()">تسجيل خروج</button>
+                </div>
             </div>
 
             <!-- أيقونات التنقل داخل الأدمن -->
@@ -510,8 +514,11 @@
         </section>
 
     </div>
-
     <script>
+        // رابط قاعدة بيانات ثانوية أبان على Firebase Realtime Database
+        const FIREBASE_DB_URL = "https://aban-secondary-school-default-rtdb.firebaseio.com";
+        const FIREBASE_NODE = "aban_school_students";
+
         // تعريف المواد الدراسية لكل قسم حسب الطلب بالضبط
         const SUBJECTS = {
             scientific: [
@@ -526,15 +533,92 @@
             ]
         };
 
-        // قاعدة البيانات المحلية (LocalStorage)
+        // قاعدة البيانات المحلية (LocalStorage) كنسخة احتياطية سريعة
         let studentsDB = JSON.parse(localStorage.getItem('aban_school_students')) || [];
         let currentSelectedStudentId = null;
 
+        function setFirebaseStatus(msg, isErr = false) {
+            const badge = document.getElementById('firebase-status-badge');
+            if (!badge) return;
+            badge.textContent = msg;
+            badge.style.color = isErr ? 'var(--danger)' : 'var(--secondary)';
+        }
+
+        // جلب البيانات من Firebase Realtime Database
+        async function loadStudentsFromFirebase() {
+            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+            try {
+                const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    studentsDB = data.filter(Boolean);
+                } else if (data && typeof data === 'object') {
+                    studentsDB = Object.values(data);
+                } else {
+                    studentsDB = [];
+                }
+                localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+                setFirebaseStatus("☁️ Firebase متصل");
+            } catch (e) {
+                setFirebaseStatus("⚠️ وضع الكاش المحلي", true);
+            }
+        }
+
+        // حفظ البيانات في LocalStorage + Firebase Realtime Database
+        async function persistStudentsDB() {
+            localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+            try {
+                const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(studentsDB)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                setFirebaseStatus("☁️ محفوظ في Firebase");
+            } catch (e) {
+                setFirebaseStatus("⚠️ تعذر الحفظ في Firebase", true);
+            }
+        }
+
+        // كود التحقق من الاتصال بـ Firebase وصلاحيات القراءة والكتابة
+        async function verifyFirebaseConnection() {
+            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+            const endpoint = `${cleanUrl}/${FIREBASE_NODE}.json`;
+            try {
+                setFirebaseStatus("🔍 جاري التحقق...");
+                const readRes = await fetch(endpoint);
+                if (!readRes.ok) throw new Error(`فشل القراءة (${readRes.status})`);
+                const currentData = await readRes.json();
+
+                const payload = Array.isArray(currentData)
+                    ? currentData.filter(Boolean)
+                    : (currentData && typeof currentData === 'object' ? Object.values(currentData) : studentsDB);
+
+                const writeRes = await fetch(endpoint, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!writeRes.ok) throw new Error(`فشل الكتابة (${writeRes.status}) - تحقق من Rules`);
+
+                studentsDB = payload;
+                localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+                setFirebaseStatus("✅ تم التحقق بنجاح");
+                alert(`✅ تم التحقق من الاتصال بقاعدة بيانات Firebase بنجاح!\nعدد الطالبات المسجلات: ${studentsDB.length}`);
+            } catch (err) {
+                setFirebaseStatus("❌ فشل التحقق", true);
+                alert(`❌ فشل التحقق من الاتصال بـ Firebase:\n${err.message}`);
+            }
+        }
+
         // تهيئة الصفحة عند التحميل
-        window.onload = function() {
+        window.onload = async function() {
             updateDates();
             generateNewPin();
             renderSubjectsTable();
+            await loadStudentsFromFirebase();
         };
 
         // 1. تحديث التقويم الهجري والميلادي
@@ -559,7 +643,8 @@
             document.getElementById(sectionId).classList.remove('hidden');
         }
 
-        function openAdminLogin() {
+        async function openAdminLogin() {
+            await loadStudentsFromFirebase();
             if (sessionStorage.getItem('aban_admin_logged') === 'true') {
                 showSection('admin-dashboard');
                 renderStudentsList();
@@ -610,7 +695,7 @@
         }
 
         // 5. حفظ طالبة جديدة
-        function saveNewStudent() {
+        async function saveNewStudent() {
             const name = document.getElementById('new-student-name').value.trim();
             const track = document.getElementById('new-student-track').value;
             const pin = document.getElementById('generated-pin').value;
@@ -635,7 +720,7 @@
             };
 
             studentsDB.push(newStudent);
-            localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+            await persistStudentsDB();
 
             alertBox.innerHTML = `✅ تم تسجيل الطالبة <strong>${name}</strong> بنجاح! الرقم السري الخاص بها هو: <strong>${pin}</strong>`;
             alertBox.style.display = 'block';
@@ -738,7 +823,7 @@
         }
 
         // 8. حفظ درجات الطالبة
-        function saveStudentGrades() {
+        async function saveStudentGrades() {
             if (!currentSelectedStudentId) {
                 alert('يرجى البحث عن اسم الطالبة واختيارها من القائمة أولاً!');
                 return;
@@ -762,7 +847,7 @@
             });
 
             studentsDB[studentIndex].grades = gradesData;
-            localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+            await persistStudentsDB();
 
             const alertBox = document.getElementById('grades-alert');
             alertBox.textContent = `✅ تم حفظ درجات الطالبة (${studentsDB[studentIndex].name}) بنجاح!`;
@@ -781,7 +866,7 @@
             }
 
             studentsDB.forEach(student => {
-                const hasGrades = Object.keys(student.grades).length > 0;
+                const hasGrades = Object.keys(student.grades || {}).length > 0;
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td style="font-weight:700;">${student.name}</td>
@@ -796,16 +881,16 @@
             });
         }
 
-        function deleteStudent(id) {
+        async function deleteStudent(id) {
             if (confirm('هل أنت متأكد من حذف بيانات هذه الطالبة؟')) {
                 studentsDB = studentsDB.filter(s => s.id !== id);
-                localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+                await persistStudentsDB();
                 renderStudentsList();
             }
         }
 
         // 10. البحث وعرض النتيجة لزائر الموقع (تطابق تام للاسم والرقم السري)
-        function searchResult() {
+        async function searchResult() {
             const inputName = document.getElementById('search-name').value.trim();
             const inputPin = document.getElementById('search-pin').value.trim();
             const alertBox = document.getElementById('visitor-alert');
@@ -820,6 +905,8 @@
                 return;
             }
 
+            await loadStudentsFromFirebase();
+
             // التحقق من التطابق التام
             const student = studentsDB.find(s => s.name === inputName && s.pin === inputPin);
 
@@ -829,7 +916,7 @@
                 return;
             }
 
-            if (Object.keys(student.grades).length === 0) {
+            if (Object.keys(student.grades || {}).length === 0) {
                 alertBox.textContent = 'ℹ️ تم العثور على الطالبة، ولكن لم يتم رصد درجاتها من قبل الإدارة بعد.';
                 alertBox.style.display = 'block';
                 return;
