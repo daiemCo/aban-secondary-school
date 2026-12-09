@@ -112,6 +112,7 @@
         .btn-primary:hover { background: #172554; }
         .btn-secondary { background: var(--secondary); color: white; }
         .btn-secondary:hover { background: #115e59; }
+        .btn-success-save { background: var(--success) !important; color: white !important; }
         .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
         .btn-outline:hover { background: var(--primary); color: white; }
         .btn-danger { background: var(--danger); color: white; }
@@ -141,6 +142,18 @@
             display: flex;
             align-items: center;
             gap: 10px;
+        }
+
+        .visitor-header-note {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-right: 4px solid var(--primary);
+            border-radius: 10px;
+            padding: 0.85rem 1.1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.92rem;
+            color: #1e293b;
+            line-height: 1.7;
         }
 
         /* النماذج والحقول */
@@ -330,6 +343,12 @@
 
         <!-- 1. قسم زائر الموقع (الاستعلام عن النتيجة) -->
         <section id="visitor-section" class="card">
+            <div class="visitor-header-note">
+                <div><strong>راس الموقع لوحه الزوار</strong></div>
+                <div>تصميم الموقع :-أ.عبدالدائم شائف</div>
+                <div>ت:-772072680</div>
+            </div>
+
             <h2 class="card-title">🔍 الاستعلام عن درجات الطالبة</h2>
             <p style="margin-bottom: 1.5rem; color: #64748b;">يرجى إدخال <strong>الاسم الرباعي للطالبة</strong> و <strong>الرقم السري</strong> بشكل متطابق لعرض كشف الدرجات.</p>
             
@@ -387,7 +406,7 @@
                 <input type="password" id="admin-password" placeholder="أدخل الرمز السري للإدارة...">
             </div>
             <div style="display: flex; gap: 10px;">
-                <button class="btn btn-primary" onclick="verifyAdmin()" style="flex: 1; justify-content: center;">دخول</button>
+                <button class="btn btn-primary" onclick="verifyAdminSecure()" style="flex: 1; justify-content: center;">دخول</button>
                 <button class="btn btn-outline" onclick="showSection('visitor-section')">إلغاء</button>
             </div>
         </section>
@@ -397,7 +416,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px;">
                 <h2 style="color: var(--primary);">⚙️ لوحة تحكم ثانوية أبان</h2>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn btn-outline" onclick="verifyFirebaseConnection()">🔍 التحقق من Firebase</button>
+                    <button class="btn btn-outline" onclick="verifyFirebaseFullCheck()">🔍 التحقق من Firebase</button>
                     <button class="btn btn-danger" onclick="logoutAdmin()">تسجيل خروج</button>
                 </div>
             </div>
@@ -471,7 +490,7 @@
                     </div>
                 </div>
 
-                <button class="btn btn-secondary" onclick="saveNewStudent()">💾 حفظ بيانات الطالبة</button>
+                <button id="save-student-btn" class="btn btn-secondary" onclick="saveNewStudent()">💾 حفظ بيانات الطالبة</button>
             </div>
 
             <!-- التبويب الثاني: إدخال الدرجات -->
@@ -551,6 +570,13 @@
         // رابط قاعدة بيانات ثانوية أبان على Firebase Realtime Database
         const FIREBASE_DB_URL = "https://aban-secondary-school-default-rtdb.firebaseio.com";
         const FIREBASE_NODE = "aban_school_students";
+
+        // إعدادات حماية كلمة مرور الأدمن عبر SHA-256 وقفل المحاولات
+        const ADMIN_LOCK_KEY = "aban_admin_lock_until";
+        const ADMIN_FAILS_KEY = "aban_admin_fail_count";
+        const MAX_ADMIN_ATTEMPTS = 4;
+        const LOCK_DURATION_MS = 30000;
+        const ADMIN_PASS_SHA256 = "626378772e2c82f730b731565f199f2c7f334430430381374018249377052f59";
 
         // تعريف المواد الدراسية لكل قسم حسب الطلب بالضبط
         const SUBJECTS = {
@@ -1047,7 +1073,7 @@
             return result;
         }
 
-        // قاعدة البيانات المحلية (LocalStorage) كنسخة احتياطية سريعة
+        // قاعدة البيانات المحلية (LocalStorage) لتقليل استهلاك الكيلوبايت في صفحة الزوار
         let studentsDB = JSON.parse(localStorage.getItem('aban_school_students'));
         if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
             studentsDB = buildInitialStudentsWithUniquePins();
@@ -1062,8 +1088,12 @@
             badge.style.color = isErr ? 'var(--danger)' : 'var(--secondary)';
         }
 
-        // جلب البيانات من Firebase Realtime Database (ودمج القوائم الأولية إذا كانت قاعدة البيانات فارغة)
-        async function loadStudentsFromFirebase() {
+        // جلب البيانات من Firebase Realtime Database عند الحاجة أو عند خلو الكاش المحلي
+        async function loadStudentsFromFirebase(forceSync = false) {
+            if (!forceSync && Array.isArray(studentsDB) && studentsDB.length > 0) {
+                setFirebaseStatus("☁️ الكاش جاهز (موفر للكيلوبايت)");
+                return;
+            }
             const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             try {
                 const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`);
@@ -1086,7 +1116,7 @@
             }
         }
 
-        // حفظ البيانات في LocalStorage + Firebase Realtime Database
+        // مزامنة سريعة مع Firebase Realtime Database عند الإضافة أو التعديل أو الحذف
         async function persistStudentsDB() {
             localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
             const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
@@ -1097,49 +1127,75 @@
                     body: JSON.stringify(studentsDB)
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                setFirebaseStatus("☁️ محفوظ في Firebase");
+                setFirebaseStatus("⚡ تمت المزامنة مع Firebase");
             } catch (e) {
-                setFirebaseStatus("⚠️ تعذر الحفظ في Firebase", true);
+                setFirebaseStatus("⚠️ تعذر المزامنة مع Firebase", true);
             }
         }
 
-        // كود التحقق من الاتصال بـ Firebase وصلاحيات القراءة والكتابة
-        async function verifyFirebaseConnection() {
+        // كود التحقق الكامل من الاتصال بـ Firebase وصلاحيات القراءة والكتابة وسلامة البيانات
+        async function verifyFirebaseFullCheck() {
             const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             const endpoint = `${cleanUrl}/${FIREBASE_NODE}.json`;
             try {
-                setFirebaseStatus("🔍 جاري التحقق...");
-                const readRes = await fetch(endpoint);
+                setFirebaseStatus("🔍 جاري الفحص الشامل...");
+                const readRes = await fetch(endpoint, { method: "GET" });
                 if (!readRes.ok) throw new Error(`فشل القراءة (${readRes.status})`);
                 const currentData = await readRes.json();
 
-                const payload = Array.isArray(currentData)
+                const list = Array.isArray(currentData)
                     ? currentData.filter(Boolean)
-                    : (currentData && typeof currentData === 'object' ? Object.values(currentData) : studentsDB);
+                    : (currentData && typeof currentData === 'object' ? Object.values(currentData).filter(Boolean) : studentsDB);
+
+                let missingFieldsCount = 0;
+                let duplicateNamesCount = 0;
+                const seenNames = new Set();
+
+                list.forEach(student => {
+                    const hasName = Boolean(student && typeof student.name === "string" && student.name.trim().length > 0);
+                    const hasPin = Boolean(student && (typeof student.pin === "string" || typeof student.pin === "number") && String(student.pin).trim().length > 0);
+                    const hasTrack = student && (student.track === "scientific" || student.track === "literary");
+                    if (!hasName || !hasPin || !hasTrack) missingFieldsCount += 1;
+
+                    if (hasName) {
+                        const norm = normalizeStudentName(student.name);
+                        if (seenNames.has(norm)) duplicateNamesCount += 1;
+                        else seenNames.add(norm);
+                    }
+                });
 
                 const writeRes = await fetch(endpoint, {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify(list)
                 });
                 if (!writeRes.ok) throw new Error(`فشل الكتابة (${writeRes.status}) - تحقق من Rules`);
 
-                studentsDB = payload;
+                studentsDB = list;
                 localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
                 setFirebaseStatus("✅ تم التحقق بنجاح");
-                alert(`✅ تم التحقق من الاتصال بقاعدة بيانات Firebase بنجاح!\nعدد الطالبات المسجلات: ${studentsDB.length}`);
+                alert(
+                    `✅ تم التحقق الكامل من الاتصال بقاعدة بيانات Firebase بنجاح!\n` +
+                    `• عدد الطالبات المسجلات: ${studentsDB.length}\n` +
+                    `• سجلات ناقصة الحقول: ${missingFieldsCount}\n` +
+                    `• أسماء مكررة مكتشفة: ${duplicateNamesCount}`
+                );
             } catch (err) {
                 setFirebaseStatus("❌ فشل التحقق", true);
                 alert(`❌ فشل التحقق من الاتصال بـ Firebase:\n${err.message}`);
             }
         }
 
-        // تهيئة الصفحة عند التحميل
-        window.onload = async function() {
+        // تهيئة الصفحة عند التحميل (بدون جلب شبكة إضافي في صفحة الزوار إذا الكاش موجود)
+        window.onload = function() {
             updateDates();
             generateNewPin();
             renderSubjectsTable();
-            await loadStudentsFromFirebase();
+            if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
+                loadStudentsFromFirebase(true);
+            } else {
+                setFirebaseStatus("☁️ الكاش جاهز (موفر للكيلوبايت)");
+            }
         };
 
         // 1. تحديث التقويم الهجري والميلادي
@@ -1165,7 +1221,7 @@
         }
 
         async function openAdminLogin() {
-            await loadStudentsFromFirebase();
+            await loadStudentsFromFirebase(true);
             if (sessionStorage.getItem('aban_admin_logged') === 'true') {
                 showSection('admin-dashboard');
                 renderStudentsList();
@@ -1176,15 +1232,57 @@
             }
         }
 
-        // 3. التحقق من باسورد الأدمن (112233)
-        function verifyAdmin() {
-            const pass = document.getElementById('admin-password').value;
-            if (pass === '112233') {
+        async function sha256Hex(text) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(String(text));
+            const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        // 3. التحقق الآمن من باسورد الأدمن عبر SHA-256 وقفل المحاولات
+        async function verifyAdminSecure() {
+            const passInput = document.getElementById('admin-password');
+            const alertBox = document.getElementById('login-alert');
+            const now = Date.now();
+            const lockUntil = Number(sessionStorage.getItem(ADMIN_LOCK_KEY) || 0);
+
+            if (lockUntil > now) {
+                const remainingSec = Math.ceil((lockUntil - now) / 1000);
+                alertBox.textContent = `⏳ تم إيقاف الدخول مؤقتاً بسبب تكرار المحاولات الخاطئة. حاول بعد ${remainingSec} ثانية.`;
+                alertBox.style.display = 'block';
+                return;
+            }
+
+            const enteredPass = (passInput?.value || '').trim();
+            if (!enteredPass) {
+                alertBox.textContent = '⚠️ يرجى إدخال كلمة المرور.';
+                alertBox.style.display = 'block';
+                return;
+            }
+
+            const enteredHash = await sha256Hex(enteredPass);
+
+            if (enteredHash === ADMIN_PASS_SHA256) {
+                sessionStorage.removeItem(ADMIN_FAILS_KEY);
+                sessionStorage.removeItem(ADMIN_LOCK_KEY);
                 sessionStorage.setItem('aban_admin_logged', 'true');
+                alertBox.style.display = 'none';
                 showSection('admin-dashboard');
                 renderStudentsList();
             } else {
-                document.getElementById('login-alert').style.display = 'block';
+                const fails = Number(sessionStorage.getItem(ADMIN_FAILS_KEY) || 0) + 1;
+                sessionStorage.setItem(ADMIN_FAILS_KEY, String(fails));
+
+                if (fails >= MAX_ADMIN_ATTEMPTS) {
+                    sessionStorage.setItem(ADMIN_LOCK_KEY, String(now + LOCK_DURATION_MS));
+                    sessionStorage.setItem(ADMIN_FAILS_KEY, '0');
+                    alertBox.textContent = '🚫 تجاوزت الحد المسموح للمحاولات! تم القفل لمدة 30 ثانية.';
+                } else {
+                    const left = MAX_ADMIN_ATTEMPTS - fails;
+                    alertBox.textContent = `❌ كلمة المرور غير صحيحة! المحاولات المتبقية قبل القفل المؤقت: ${left}`;
+                }
+                alertBox.style.display = 'block';
             }
         }
 
@@ -1215,7 +1313,7 @@
             document.getElementById('generated-pin').value = pin;
         }
 
-        // 5. حفظ طالبة جديدة (مع منع تكرار الاسم نهائياً حتى لو اختلف الرقم السري)
+        // 5. حفظ طالبة جديدة (تحويل زر وأيقونة الحفظ إلى الأخضر عند النجاح + منع التكرار نهائياً)
         async function saveNewStudent() {
             const name = document.getElementById('new-student-name').value.replace(/\s+/g, " ").trim();
             const stage = document.getElementById('new-student-stage').value;
@@ -1224,6 +1322,7 @@
             const pin = document.getElementById('generated-pin').value;
             const alertBox = document.getElementById('add-student-alert');
             const errorBox = document.getElementById('add-student-error');
+            const saveBtn = document.getElementById('save-student-btn');
 
             alertBox.style.display = 'none';
             errorBox.style.display = 'none';
@@ -1252,6 +1351,18 @@
 
             studentsDB.push(newStudent);
             await persistStudentsDB();
+
+            // تحويل أيقونة وزر الحفظ إلى الأخضر عند نجاح الحفظ
+            if (saveBtn) {
+                saveBtn.classList.remove('btn-secondary');
+                saveBtn.classList.add('btn-success-save');
+                saveBtn.innerHTML = '✅ تم الحفظ بنجاح';
+                setTimeout(() => {
+                    saveBtn.classList.remove('btn-success-save');
+                    saveBtn.classList.add('btn-secondary');
+                    saveBtn.innerHTML = '💾 حفظ بيانات الطالبة';
+                }, 2500);
+            }
 
             alertBox.innerHTML = `✅ تم تسجيل الطالبة <strong>${name}</strong> (${stage} - ${classroom}) بنجاح! الرقم السري الخاص بها هو: <strong>${pin}</strong>`;
             alertBox.style.display = 'block';
@@ -1432,7 +1543,7 @@
             }
         }
 
-        // 10. البحث وعرض النتيجة لزائر الموقع (تطابق الاسم والرقم السري)
+        // 10. البحث وعرض النتيجة لزائر الموقع (موفر للكيلوبايت عبر الكاش المحلي أولاً)
         async function searchResult() {
             const inputName = document.getElementById('search-name').value.trim();
             const inputPin = document.getElementById('search-pin').value.trim();
@@ -1448,10 +1559,15 @@
                 return;
             }
 
-            await loadStudentsFromFirebase();
+            await loadStudentsFromFirebase(false);
 
             const normInputName = normalizeStudentName(inputName);
-            const student = studentsDB.find(s => normalizeStudentName(s.name) === normInputName && String(s.pin).trim() === inputPin);
+            let student = studentsDB.find(s => normalizeStudentName(s.name) === normInputName && String(s.pin).trim() === inputPin);
+
+            if (!student) {
+                await loadStudentsFromFirebase(true);
+                student = studentsDB.find(s => normalizeStudentName(s.name) === normInputName && String(s.pin).trim() === inputPin);
+            }
 
             if (!student) {
                 alertBox.textContent = '❌ البيانات غير متطابقة! تأكد من كتابة الاسم الرباعي والرقم السري بشكل صحيح.';
