@@ -31,7 +31,6 @@
             line-height: 1.6;
         }
 
-        /* الهيدر والتقويم */
         header {
             background: linear-gradient(135deg, var(--primary), #1e40af);
             color: white;
@@ -78,7 +77,6 @@
             border: 1px solid rgba(255,255,255,0.2);
         }
 
-        /* شريط التنقل */
         nav {
             background: white;
             border-bottom: 1px solid var(--border);
@@ -117,7 +115,6 @@
         .btn-outline:hover { background: var(--primary); color: white; }
         .btn-danger { background: var(--danger); color: white; }
 
-        /* الحاوية الرئيسية */
         .container {
             max-width: 1000px;
             margin: 2rem auto;
@@ -156,7 +153,6 @@
             line-height: 1.7;
         }
 
-        /* النماذج والحقول */
         .form-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -190,7 +186,6 @@
             border-color: var(--primary-light);
         }
 
-        /* قائمة الاقتراحات التلقائية */
         .suggestions-list {
             position: absolute;
             top: 100%;
@@ -221,7 +216,6 @@
             color: var(--primary);
         }
 
-        /* أيقونات لوحة الأدمن */
         .admin-tabs {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -251,15 +245,21 @@
             display: block;
         }
 
-        /* الجداول */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
         table {
             width: 100%;
+            min-width: 420px;
             border-collapse: collapse;
             margin-top: 1rem;
         }
 
         th, td {
-            padding: 0.85rem;
+            padding: 0.75rem 0.6rem;
             text-align: center;
             border: 1px solid var(--border);
         }
@@ -275,7 +275,8 @@
         }
 
         .grade-input {
-            width: 85px;
+            width: 72px;
+            max-width: 100%;
             text-align: center;
             padding: 0.4rem;
             font-weight: bold;
@@ -287,7 +288,6 @@
             background: #e0e7ff;
         }
 
-        /* التنبيهات */
         .alert {
             padding: 1rem;
             border-radius: 8px;
@@ -313,7 +313,6 @@
 </head>
 <body>
 
-    <!-- الهيدر والتقويم الهجري والميلادي -->
     <header>
         <div class="header-top">
             <div class="school-brand">
@@ -330,7 +329,6 @@
         </div>
     </header>
 
-    <!-- شريط التنقل -->
     <nav>
         <div class="nav-container">
             <button class="btn btn-outline" onclick="showSection('visitor-section')">🏠 صفحة استعلام الطالبات</button>
@@ -341,7 +339,6 @@
 
     <div class="container">
 
-        <!-- 1. قسم زائر الموقع (الاستعلام عن النتيجة) -->
         <section id="visitor-section" class="card">
             <div class="visitor-header-note">
                 <div><strong>راس الموقع لوحه الزوار</strong></div>
@@ -369,7 +366,6 @@
                 عرض النتيجة الآن
             </button>
 
-            <!-- نتيجة الطالبة -->
             <div id="result-display" class="hidden" style="margin-top: 2rem; border-top: 2px dashed var(--border); padding-top: 1.5rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; background: #f8fafc; padding: 1rem; border-radius: 10px; border: 1px solid var(--border);">
                     <div>
@@ -383,21 +379,22 @@
                     </div>
                 </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>المادة الدراسية</th>
-                            <th>أعمال الشهر</th>
-                            <th>الاختبار الشهري</th>
-                            <th>المجموع</th>
-                        </tr>
-                    </thead>
-                    <tbody id="res-grades-body"></tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>المادة الدراسية</th>
+                                <th>أعمال الشهر</th>
+                                <th>الاختبار الشهري</th>
+                                <th>المجموع</th>
+                            </tr>
+                        </thead>
+                        <tbody id="res-grades-body"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
-        <!-- 2. نافذة تسجيل دخول الأدمن -->
         <section id="admin-login-section" class="card hidden" style="max-width: 450px; margin: 2rem auto;">
             <h2 class="card-title">🔐 تسجيل دخول الإدارة</h2>
             <div id="login-alert" class="alert alert-error">كلمة المرور غير صحيحة!</div>
@@ -411,7 +408,6 @@
             </div>
         </section>
 
-        <!-- 3. لوحة تحكم الأدمن -->
         <section id="admin-dashboard" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px;">
                 <h2 style="color: var(--primary);">⚙️ لوحة تحكم ثانوية أبان</h2>
@@ -421,7 +417,6 @@
                 </div>
             </div>
 
-            <!-- أيقونات التنقل داخل الأدمن -->
             <div class="admin-tabs">
                 <div class="tab-card active" onclick="switchAdminTab('add-student-tab', this)">
                     <span class="tab-icon">👩‍🎓</span>
@@ -437,7 +432,6 @@
                 </div>
             </div>
 
-            <!-- التبويب الأول: إضافة طالبة وتوليد رقم سري -->
             <div id="add-student-tab" class="card">
                 <h3 class="card-title">👩‍🎓 تسجيل طالبة جديدة وتوليد رقم سري</h3>
                 <div id="add-student-alert" class="alert alert-success"></div>
@@ -493,11 +487,9 @@
                 <button id="save-student-btn" class="btn btn-secondary" onclick="saveNewStudent()">💾 حفظ بيانات الطالبة</button>
             </div>
 
-            <!-- التبويب الثاني: إدخال الدرجات -->
             <div id="enter-grades-tab" class="card hidden">
                 <h3 class="card-title">📝 رصد درجات المواد الدراسية</h3>
                 
-                <!-- فلتر القسم + البحث بالاسم -->
                 <div class="form-grid">
                     <div class="form-group">
                         <label>1. اختر القسم لعرض مواده:</label>
@@ -526,59 +518,58 @@
 
                 <div id="grades-alert" class="alert alert-success"></div>
 
-                <!-- جدول المواد العمودي -->
-                <table>
-                    <thead>
-                        <tr>
-                            <th style="width: 40%;">المادة الدراسية</th>
-                            <th>أعمال الشهر</th>
-                            <th>الاختبار الشهري</th>
-                            <th>المجموع</th>
-                        </tr>
-                    </thead>
-                    <tbody id="admin-subjects-body"></tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 40%;">المادة الدراسية</th>
+                                <th>أعمال الشهر</th>
+                                <th>الاختبار الشهري</th>
+                                <th>المجموع</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-subjects-body"></tbody>
+                    </table>
+                </div>
 
                 <button class="btn btn-primary" onclick="saveStudentGrades()" style="margin-top: 1.5rem; width: 100%; justify-content: center; font-size: 1.1rem;">
                     ✅ حفظ واعتماد درجات الطالبة
                 </button>
             </div>
 
-            <!-- التبويب الثالث: قائمة الطالبات -->
             <div id="students-list-tab" class="card hidden">
                 <h3 class="card-title">📋 سجل الطالبات والأرقام السرية</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>الاسم الرباعي</th>
-                            <th>المرحلة</th>
-                            <th>الصف</th>
-                            <th>القسم</th>
-                            <th>الرقم السري</th>
-                            <th>حالة الدرجات</th>
-                            <th>إجراء</th>
-                        </tr>
-                    </thead>
-                    <tbody id="all-students-body"></tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>الاسم الرباعي</th>
+                                <th>المرحلة</th>
+                                <th>الصف</th>
+                                <th>القسم</th>
+                                <th>الرقم السري</th>
+                                <th>حالة الدرجات</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-students-body"></tbody>
+                    </table>
+                </div>
             </div>
 
         </section>
 
     </div>
     <script>
-        // رابط قاعدة بيانات ثانوية أبان على Firebase Realtime Database
         const FIREBASE_DB_URL = "https://aban-secondary-school-default-rtdb.firebaseio.com";
         const FIREBASE_NODE = "aban_school_students";
 
-        // إعدادات حماية كلمة مرور الأدمن عبر SHA-256 وقفل المحاولات
         const ADMIN_LOCK_KEY = "aban_admin_lock_until";
         const ADMIN_FAILS_KEY = "aban_admin_fail_count";
         const MAX_ADMIN_ATTEMPTS = 4;
         const LOCK_DURATION_MS = 30000;
         let ADMIN_PASS_SHA256 = "";
 
-        // تعريف المواد الدراسية لكل قسم حسب الطلب بالضبط
         const SUBJECTS = {
             scientific: [
                 "القرآن", "الإسلامية", "اللغة العربية", "الإنجليزي", 
@@ -592,9 +583,7 @@
             ]
         };
 
-        // قوائم الطالبات المدمجة من الكشوفات (الاسم - الصف - المرحلة)
         const INITIAL_ROSTER = [
-            // أول ثانوي - الصف 1/1
             { name: "ابتهال ابراهيم غازي احمد عمر", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
             { name: "ابرار فوزي محمد أحمد محبوب", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
             { name: "ابرار قيس احمد سيف القدسي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
@@ -644,8 +633,6 @@
             { name: "بسملة محمد عمر محمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
             { name: "بشائر ماجد سعيد فاضل", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
             { name: "بشرى توفیق محمد احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
-
-            // أول ثانوي - الصف 2/1
             { name: "بغداد مرزوق صادق ناصر", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
             { name: "تسنيم عصام ناجي محسن القوباني", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
             { name: "تغريد أنور اسماعيل محمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
@@ -696,8 +683,6 @@
             { name: "رهف عمر محمد أحمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
             { name: "رهف فتحي علي غالب", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
             { name: "رهف مالك احمد محمد البعيثي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
-
-            // أول ثانوي - الصف 3/1
             { name: "رهف منير عزيز غلام", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
             { name: "رهف نبراس عارف سيف", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
             { name: "رهف نمران سلطان علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
@@ -745,8 +730,6 @@
             { name: "شروق وهيب ربيع سالم", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
             { name: "شمس رامي عبده احمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
             { name: "شهد شوقي سالم صالح محمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
-
-            // أول ثانوي - الصف 4/1
             { name: "شهد عزالدین سالم محمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
             { name: "شيخة عصام محمد علي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
             { name: "شيخة عيدروس محمد احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
@@ -797,8 +780,6 @@
             { name: "لول حسين عبد الخالق عبد الرزاق", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
             { name: "لوله صلاح احمد عبده", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
             { name: "ليالي عبدالله احمد غالب احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
-
-            // أول ثانوي - الصف 5/1
             { name: "ليان صادق علي عبدالله سعيد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
             { name: "ليان علي بن علي خالد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
             { name: "ليان علي محسن علي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
@@ -850,8 +831,6 @@
             { name: "ميار عبدالله احمد سالم", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
             { name: "ناهد عدنان محمد سالم صالح", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
             { name: "مواهب فضل علي ناجي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
-
-            // أول ثانوي - الصف 6/1
             { name: "نائلة زياد غازي يوسف", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
             { name: "نجوی احمد خليل أحمد سيف", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
             { name: "نجوی احمد علي احمد محمد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
@@ -899,8 +878,6 @@
             { name: "ياسمين محمد عبد اللطيف عبد الرحمن", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
             { name: "يسرى سامي عبد الله علي عباس", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
             { name: "يسرى شوقي عبد الكريم عبد الرحمن", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
-
-            // ثانية ثانوي أدبي - ثانية /1 أدبي
             { name: "سماء بلوك ر ع م ر عيد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
             { name: "اخلاص حسن صالح بن صالح عمر", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
             { name: "اروى محمد علي ناصر سعيد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
@@ -940,8 +917,6 @@
             { name: "رشا احمد سالم حسین", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
             { name: "رغد سالم ابراهيم محمد حسین", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
             { name: "رغد عبد القادر صالح فرحان علي", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
-
-            // ثانية ثانوي أدبي - ثانية /2 أدبي
             { name: "رغد عمار عبد الرحمن اسماعيل", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
             { name: "رفيف شهاب عبد الحميد عبد الستار", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
             { name: "رنيم مصطفى احمد محمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
@@ -979,8 +954,6 @@
             { name: "فوزية ياسر احمد بن احمد عطا", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
             { name: "كندة عهد عبدالله حسين هيثم", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
             { name: "كيان محبوب عبد الرحمن مير احمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
-
-            // ثانية ثانوي أدبي - ثانية /3 أدبي
             { name: "لمياء فتحي احمد ثابت داؤود", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
             { name: "لوزه صلاح صالح عبد القوي الطفي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
             { name: "ليالي عدنان عبده احمد حسن", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
@@ -1023,8 +996,6 @@
             { name: "ياسمين خليل عبد المجيد محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
             { name: "ياسمين ياسر صالح سالم طاهر", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" }
         ];
-
-        // توحيد نص الاسم لمنع التكرار حتى مع اختلاف الهمزات أو المسافات
         function normalizeStudentName(str) {
             return String(str || "")
                 .replace(/[أإآٱ]/g, "ا")
@@ -1040,7 +1011,7 @@
 
         function isDuplicateStudentName(name, existingList) {
             const targetNorm = normalizeStudentName(name);
-            return existingList.some(s => normalizeStudentName(s.name) === targetNorm);
+            return existingList.some(s => normalizeStudentName(s?.name) === targetNorm);
         }
 
         function buildInitialStudentsWithUniquePins() {
@@ -1073,12 +1044,19 @@
             return result;
         }
 
-        // قاعدة البيانات المحلية (LocalStorage) لتقليل استهلاك الكيلوبايت في صفحة الزوار
-        let studentsDB = JSON.parse(localStorage.getItem('aban_school_students'));
-        if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
+        let studentsDB = [];
+        try {
+            const saved = JSON.parse(localStorage.getItem('aban_school_students'));
+            if (Array.isArray(saved) && saved.length > 0) {
+                studentsDB = saved.filter(Boolean);
+            } else {
+                studentsDB = buildInitialStudentsWithUniquePins();
+                localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+            }
+        } catch (_) {
             studentsDB = buildInitialStudentsWithUniquePins();
-            localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
         }
+
         let currentSelectedStudentId = null;
 
         function setFirebaseStatus(msg, isErr = false) {
@@ -1088,7 +1066,6 @@
             badge.style.color = isErr ? 'var(--danger)' : 'var(--secondary)';
         }
 
-        // جلب البيانات من Firebase Realtime Database عند الحاجة أو عند خلو الكاش المحلي
         async function loadStudentsFromFirebase(forceSync = false) {
             if (!forceSync && Array.isArray(studentsDB) && studentsDB.length > 0) {
                 setFirebaseStatus("☁️ الكاش جاهز (موفر للكيلوبايت)");
@@ -1102,7 +1079,7 @@
                 if (Array.isArray(data) && data.filter(Boolean).length > 0) {
                     studentsDB = data.filter(Boolean);
                 } else if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-                    studentsDB = Object.values(data);
+                    studentsDB = Object.values(data).filter(Boolean);
                 } else {
                     if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
                         studentsDB = buildInitialStudentsWithUniquePins();
@@ -1111,14 +1088,15 @@
                 }
                 localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
                 setFirebaseStatus("☁️ Firebase متصل");
-            } catch (e) {
+            } catch (_) {
                 setFirebaseStatus("⚠️ وضع الكاش المحلي", true);
             }
         }
 
-        // مزامنة سريعة مع Firebase Realtime Database عند الإضافة أو التعديل أو الحذف
         async function persistStudentsDB() {
-            localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+            try {
+                localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+            } catch (_) {}
             const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             try {
                 const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`, {
@@ -1128,12 +1106,11 @@
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 setFirebaseStatus("⚡ تمت المزامنة مع Firebase");
-            } catch (e) {
+            } catch (_) {
                 setFirebaseStatus("⚠️ تعذر المزامنة مع Firebase", true);
             }
         }
 
-        // كود التحقق الكامل من الاتصال بـ Firebase وصلاحيات القراءة والكتابة وسلامة البيانات
         async function verifyFirebaseFullCheck() {
             const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             const endpoint = `${cleanUrl}/${FIREBASE_NODE}.json`;
@@ -1186,20 +1163,20 @@
             }
         }
 
-        // تهيئة الصفحة عند التحميل (بدون جلب شبكة إضافي في صفحة الزوار إذا الكاش موجود)
         window.onload = async function() {
-            updateDates();
-            generateNewPin();
-            renderSubjectsTable();
-            ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
-            if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
-                loadStudentsFromFirebase(true);
-            } else {
-                setFirebaseStatus("☁️ الكاش جاهز (موفر للكيلوبايت)");
-            }
+            try {
+                updateDates();
+                generateNewPin();
+                renderSubjectsTable();
+                ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
+                if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
+                    await loadStudentsFromFirebase(true);
+                } else {
+                    setFirebaseStatus("☁️ الكاش جاهز (موفر للكيلوبايت)");
+                }
+            } catch (_) {}
         };
 
-        // 1. تحديث التقويم الهجري والميلادي
         function updateDates() {
             const now = new Date();
             const hijriFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
@@ -1213,7 +1190,6 @@
             document.getElementById('gregorian-date').textContent = '📆 الميلادي: ' + gregorianFormatter.format(now);
         }
 
-        // 2. التنقل بين الأقسام
         function showSection(sectionId) {
             document.getElementById('visitor-section').classList.add('hidden');
             document.getElementById('admin-login-section').classList.add('hidden');
@@ -1221,14 +1197,17 @@
             document.getElementById(sectionId).classList.remove('hidden');
         }
 
-        async function openAdminLogin() {
-            await loadStudentsFromFirebase(true);
-            if (sessionStorage.getItem('aban_admin_logged') === 'true') {
-                showSection('admin-dashboard');
-                renderStudentsList();
-            } else {
-                document.getElementById('admin-password').value = '';
-                document.getElementById('login-alert').style.display = 'none';
+        function openAdminLogin() {
+            try {
+                if (sessionStorage.getItem('aban_admin_logged') === 'true') {
+                    showSection('admin-dashboard');
+                    renderStudentsList();
+                } else {
+                    document.getElementById('admin-password').value = '';
+                    document.getElementById('login-alert').style.display = 'none';
+                    showSection('admin-login-section');
+                }
+            } catch (_) {
                 showSection('admin-login-section');
             }
         }
@@ -1241,7 +1220,6 @@
             return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
         }
 
-        // 3. التحقق الآمن من باسورد الأدمن عبر SHA-256 وقفل المحاولات
         async function verifyAdminSecure() {
             const passInput = document.getElementById('admin-password');
             const alertBox = document.getElementById('login-alert');
@@ -1262,30 +1240,35 @@
                 return;
             }
 
-            if (!ADMIN_PASS_SHA256) {
-                ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
-            }
-            const enteredHash = await sha256Hex(enteredPass);
-
-            if (enteredHash === ADMIN_PASS_SHA256) {
-                sessionStorage.removeItem(ADMIN_FAILS_KEY);
-                sessionStorage.removeItem(ADMIN_LOCK_KEY);
-                sessionStorage.setItem('aban_admin_logged', 'true');
-                alertBox.style.display = 'none';
-                showSection('admin-dashboard');
-                renderStudentsList();
-            } else {
-                const fails = Number(sessionStorage.getItem(ADMIN_FAILS_KEY) || 0) + 1;
-                sessionStorage.setItem(ADMIN_FAILS_KEY, String(fails));
-
-                if (fails >= MAX_ADMIN_ATTEMPTS) {
-                    sessionStorage.setItem(ADMIN_LOCK_KEY, String(now + LOCK_DURATION_MS));
-                    sessionStorage.setItem(ADMIN_FAILS_KEY, '0');
-                    alertBox.textContent = '🚫 تجاوزت الحد المسموح للمحاولات! تم القفل لمدة 30 ثانية.';
-                } else {
-                    const left = MAX_ADMIN_ATTEMPTS - fails;
-                    alertBox.textContent = `❌ كلمة المرور غير صحيحة! المحاولات المتبقية قبل القفل المؤقت: ${left}`;
+            try {
+                if (!ADMIN_PASS_SHA256) {
+                    ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
                 }
+                const enteredHash = await sha256Hex(enteredPass);
+
+                if (enteredHash === ADMIN_PASS_SHA256) {
+                    sessionStorage.removeItem(ADMIN_FAILS_KEY);
+                    sessionStorage.removeItem(ADMIN_LOCK_KEY);
+                    sessionStorage.setItem('aban_admin_logged', 'true');
+                    alertBox.style.display = 'none';
+                    showSection('admin-dashboard');
+                    renderStudentsList();
+                } else {
+                    const fails = Number(sessionStorage.getItem(ADMIN_FAILS_KEY) || 0) + 1;
+                    sessionStorage.setItem(ADMIN_FAILS_KEY, String(fails));
+
+                    if (fails >= MAX_ADMIN_ATTEMPTS) {
+                        sessionStorage.setItem(ADMIN_LOCK_KEY, String(now + LOCK_DURATION_MS));
+                        sessionStorage.setItem(ADMIN_FAILS_KEY, '0');
+                        alertBox.textContent = '🚫 تجاوزت الحد المسموح للمحاولات! تم القفل لمدة 30 ثانية.';
+                    } else {
+                        const left = MAX_ADMIN_ATTEMPTS - fails;
+                        alertBox.textContent = `❌ كلمة المرور غير صحيحة! المحاولات المتبقية قبل القفل المؤقت: ${left}`;
+                    }
+                    alertBox.style.display = 'block';
+                }
+            } catch (err) {
+                alertBox.textContent = `⚠️ تعذر التحقق التشفيري في هذا المتصفح: ${err.message}`;
                 alertBox.style.display = 'block';
             }
         }
@@ -1308,16 +1291,14 @@
             if (tabId === 'enter-grades-tab') renderSubjectsTable();
         }
 
-        // 4. توليد رقم سري عشوائي فريد
         function generateNewPin() {
             let pin;
             do {
                 pin = Math.floor(100000 + Math.random() * 900000).toString();
-            } while (studentsDB.some(s => s.pin === pin));
+            } while (studentsDB.some(s => s?.pin === pin));
             document.getElementById('generated-pin').value = pin;
         }
 
-        // 5. حفظ طالبة جديدة (تحويل زر وأيقونة الحفظ إلى الأخضر عند النجاح + منع التكرار نهائياً)
         async function saveNewStudent() {
             const name = document.getElementById('new-student-name').value.replace(/\s+/g, " ").trim();
             const stage = document.getElementById('new-student-stage').value;
@@ -1356,7 +1337,6 @@
             studentsDB.push(newStudent);
             await persistStudentsDB();
 
-            // تحويل أيقونة وزر الحفظ إلى الأخضر عند نجاح الحفظ
             if (saveBtn) {
                 saveBtn.classList.remove('btn-secondary');
                 saveBtn.classList.add('btn-success-save');
@@ -1375,7 +1355,6 @@
             generateNewPin();
         }
 
-        // 6. الاقتراح التلقائي عند كتابة أول 3 أحرف وإظهار الرقم السري والصف والمرحلة
         function handleNameAutocomplete(query, listId, isGradeSelection = false) {
             const listEl = document.getElementById(listId);
             const cleanQuery = normalizeStudentName(query);
@@ -1385,7 +1364,7 @@
                 return;
             }
 
-            const matches = studentsDB.filter(s => normalizeStudentName(s.name).includes(cleanQuery));
+            const matches = studentsDB.filter(s => normalizeStudentName(s?.name).includes(cleanQuery));
             
             if (matches.length === 0) {
                 listEl.style.display = 'none';
@@ -1421,7 +1400,6 @@
             listEl.style.display = 'block';
         }
 
-        // اختيار طالبة لرصد درجاتها وإظهار رقمها السري وبياناتها
         function selectStudentForGrading(student) {
             currentSelectedStudentId = student.id;
             document.getElementById('grade-student-search').value = student.name;
@@ -1440,16 +1418,15 @@
             renderSubjectsTable(student.grades);
         }
 
-        // 7. عرض جدول المواد عمودياً وحساب المجموع
         function renderSubjectsTable(existingGrades = {}) {
             const track = document.getElementById('admin-track-filter').value;
-            const subjectsList = SUBJECTS[track];
+            const subjectsList = SUBJECTS[track] || SUBJECTS.scientific;
             const tbody = document.getElementById('admin-subjects-body');
             tbody.innerHTML = '';
 
-            subjectsList.forEach((subject, index) => {
-                const workVal = existingGrades[subject]?.work ?? '';
-                const examVal = existingGrades[subject]?.exam ?? '';
+            subjectsList.forEach(subject => {
+                const workVal = existingGrades?.[subject]?.work ?? '';
+                const examVal = existingGrades?.[subject]?.exam ?? '';
                 const totalVal = (workVal !== '' || examVal !== '') ? (Number(workVal) + Number(examVal)) : 0;
 
                 const tr = document.createElement('tr');
@@ -1478,14 +1455,13 @@
             row.querySelector('.row-total').textContent = work + exam;
         }
 
-        // 8. حفظ درجات الطالبة
         async function saveStudentGrades() {
             if (!currentSelectedStudentId) {
                 alert('يرجى البحث عن اسم الطالبة واختيارها من القائمة أولاً!');
                 return;
             }
 
-            const studentIndex = studentsDB.findIndex(s => s.id === currentSelectedStudentId);
+            const studentIndex = studentsDB.findIndex(s => s?.id === currentSelectedStudentId);
             if (studentIndex === -1) return;
 
             const rows = document.querySelectorAll('#admin-subjects-body tr');
@@ -1511,43 +1487,49 @@
             setTimeout(() => alertBox.style.display = 'none', 4000);
         }
 
-        // 9. عرض قائمة الطالبات للأدمن
         function renderStudentsList() {
             const tbody = document.getElementById('all-students-body');
-            tbody.innerHTML = '';
+            if (!tbody) return;
+            try {
+                tbody.innerHTML = '';
+                const list = Array.isArray(studentsDB) ? studentsDB.filter(Boolean) : [];
 
-            if (studentsDB.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7">لا توجد طالبات مسجلات حتى الآن.</td></tr>';
-                return;
+                if (list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7">لا توجد طالبات مسجلات حتى الآن.</td></tr>';
+                    return;
+                }
+
+                const fragment = document.createDocumentFragment();
+                list.forEach(student => {
+                    const hasGrades = student.grades && typeof student.grades === 'object' && Object.keys(student.grades).length > 0;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-weight:700; text-align:right;">${student.name || ''}</td>
+                        <td>${student.stage || 'أول ثانوي'}</td>
+                        <td>${student.classroom || '1/1'}</td>
+                        <td>${student.track === 'scientific' ? 'علمي' : 'أدبي'}</td>
+                        <td style="font-family: monospace; font-size: 1.1rem; font-weight: bold; color: var(--primary);">${student.pin || ''}</td>
+                        <td>${hasGrades ? '<span style="color:var(--success);font-weight:bold;">تم الرصد ✓</span>' : '<span style="color:#94a3b8;">لم ترصد بعد</span>'}</td>
+                        <td>
+                            <button class="btn btn-danger" style="padding: 0.3rem 0.7rem; font-size:0.8rem;" onclick="deleteStudent('${student.id}')">حذف</button>
+                        </td>
+                    `;
+                    fragment.appendChild(tr);
+                });
+                tbody.appendChild(fragment);
+            } catch (_) {
+                tbody.innerHTML = '<tr><td colspan="7">تعذر عرض القائمة حالياً.</td></tr>';
             }
-
-            studentsDB.forEach(student => {
-                const hasGrades = Object.keys(student.grades || {}).length > 0;
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td style="font-weight:700; text-align:right;">${student.name}</td>
-                    <td>${student.stage || 'أول ثانوي'}</td>
-                    <td>${student.classroom || '1/1'}</td>
-                    <td>${student.track === 'scientific' ? 'علمي' : 'أدبي'}</td>
-                    <td style="font-family: monospace; font-size: 1.1rem; font-weight: bold; color: var(--primary);">${student.pin}</td>
-                    <td>${hasGrades ? '<span style="color:var(--success);font-weight:bold;">تم الرصد ✓</span>' : '<span style="color:#94a3b8;">لم ترصد بعد</span>'}</td>
-                    <td>
-                        <button class="btn btn-danger" style="padding: 0.3rem 0.7rem; font-size:0.8rem;" onclick="deleteStudent('${student.id}')">حذف</button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
         }
 
         async function deleteStudent(id) {
             if (confirm('هل أنت متأكد من حذف بيانات هذه الطالبة؟')) {
-                studentsDB = studentsDB.filter(s => s.id !== id);
+                studentsDB = studentsDB.filter(s => s?.id !== id);
                 await persistStudentsDB();
                 renderStudentsList();
             }
         }
 
-        // 10. البحث وعرض النتيجة لزائر الموقع (موفر للكيلوبايت عبر الكاش المحلي أولاً)
         async function searchResult() {
             const inputName = document.getElementById('search-name').value.trim();
             const inputPin = document.getElementById('search-pin').value.trim();
@@ -1566,11 +1548,11 @@
             await loadStudentsFromFirebase(false);
 
             const normInputName = normalizeStudentName(inputName);
-            let student = studentsDB.find(s => normalizeStudentName(s.name) === normInputName && String(s.pin).trim() === inputPin);
+            let student = studentsDB.find(s => normalizeStudentName(s?.name) === normInputName && String(s?.pin || '').trim() === inputPin);
 
             if (!student) {
                 await loadStudentsFromFirebase(true);
-                student = studentsDB.find(s => normalizeStudentName(s.name) === normInputName && String(s.pin).trim() === inputPin);
+                student = studentsDB.find(s => normalizeStudentName(s?.name) === normInputName && String(s?.pin || '').trim() === inputPin);
             }
 
             if (!student) {
@@ -1579,13 +1561,12 @@
                 return;
             }
 
-            if (Object.keys(student.grades || {}).length === 0) {
+            if (!student.grades || Object.keys(student.grades).length === 0) {
                 alertBox.textContent = 'ℹ️ تم العثور على الطالبة، ولكن لم يتم رصد درجاتها من قبل الإدارة بعد.';
                 alertBox.style.display = 'block';
                 return;
             }
 
-            // عرض النتيجة
             document.getElementById('res-student-name').textContent = student.name;
             const badge = document.getElementById('res-student-track');
             badge.textContent = student.track === 'scientific' ? 'القسم العلمي' : 'القسم الأدبي';
@@ -1595,19 +1576,19 @@
             const tbody = document.getElementById('res-grades-body');
             tbody.innerHTML = '';
 
-            const subjectsList = SUBJECTS[student.track];
+            const subjectsList = SUBJECTS[student.track] || SUBJECTS.scientific;
             let grandTotal = 0;
 
             subjectsList.forEach(subject => {
                 const g = student.grades[subject] || { work: 0, exam: 0, total: 0 };
-                grandTotal += g.total;
+                grandTotal += Number(g.total) || 0;
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td style="font-weight:700; text-align:right;">${subject}</td>
-                    <td>${g.work}</td>
-                    <td>${g.exam}</td>
-                    <td class="total-cell">${g.total}</td>
+                    <td>${g.work ?? 0}</td>
+                    <td>${g.exam ?? 0}</td>
+                    <td class="total-cell">${g.total ?? 0}</td>
                 `;
                 tbody.appendChild(tr);
             });
