@@ -91,6 +91,8 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
         }
 
         .btn {
@@ -144,7 +146,7 @@
         /* النماذج والحقول */
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 1.2rem;
             margin-bottom: 1.5rem;
         }
@@ -186,7 +188,7 @@
             border-radius: 8px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
             z-index: 100;
-            max-height: 200px;
+            max-height: 240px;
             overflow-y: auto;
             display: none;
         }
@@ -197,6 +199,8 @@
             border-bottom: 1px solid #f1f5f9;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         .suggestion-item:hover {
@@ -352,6 +356,7 @@
                     <div>
                         <h3 id="res-student-name" style="color: var(--primary);"></h3>
                         <span id="res-student-track" class="badge"></span>
+                        <span id="res-student-meta" style="margin-right: 8px; font-weight: 700; color: #334155; font-size: 0.9rem;"></span>
                     </div>
                     <div style="text-align: left;">
                         <div>المجموع الكلي: <strong id="res-total-score" style="font-size: 1.2rem; color: var(--secondary);"></strong></div>
@@ -417,12 +422,36 @@
             <div id="add-student-tab" class="card">
                 <h3 class="card-title">👩‍🎓 تسجيل طالبة جديدة وتوليد رقم سري</h3>
                 <div id="add-student-alert" class="alert alert-success"></div>
+                <div id="add-student-error" class="alert alert-error"></div>
 
                 <div class="form-grid">
                     <div class="form-group">
                         <label>الاسم الرباعي للطالبة:</label>
                         <input type="text" id="new-student-name" placeholder="مثال: سارة أحمد محمد علي" oninput="handleNameAutocomplete(this.value, 'add-suggestions')">
                         <div id="add-suggestions" class="suggestions-list"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>المرحلة الدراسية:</label>
+                        <select id="new-student-stage">
+                            <option value="أول ثانوي">أول ثانوي</option>
+                            <option value="ثانية ثانوي">ثانية ثانوي</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>الصف:</label>
+                        <select id="new-student-class">
+                            <option value="1/1">1/1</option>
+                            <option value="2/1">2/1</option>
+                            <option value="3/1">3/1</option>
+                            <option value="4/1">4/1</option>
+                            <option value="5/1">5/1</option>
+                            <option value="6/1">6/1</option>
+                            <option value="ثانية /1 أدبي">ثانية /1 أدبي</option>
+                            <option value="ثانية /2 أدبي">ثانية /2 أدبي</option>
+                            <option value="ثانية /3 أدبي">ثانية /3 أدبي</option>
+                        </select>
                     </div>
 
                     <div class="form-group">
@@ -466,10 +495,12 @@
                     </div>
                 </div>
 
-                <div id="selected-student-banner" class="hidden" style="background: #eff6ff; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center;">
+                <div id="selected-student-banner" class="hidden" style="background: #eff6ff; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div>
                         <span>الطالبة المحددة: </span>
                         <strong id="banner-name" style="color: var(--primary); font-size: 1.1rem;"></strong>
+                        <span id="banner-meta" style="margin-right: 8px; color: #334155; font-size: 0.9rem;"></span>
+                        <span style="margin-right: 8px;">الرقم السري: <strong id="banner-pin" style="color: var(--secondary); font-family: monospace; font-size: 1.05rem;"></strong></span>
                     </div>
                     <span id="banner-track" class="badge"></span>
                 </div>
@@ -501,6 +532,8 @@
                     <thead>
                         <tr>
                             <th>الاسم الرباعي</th>
+                            <th>المرحلة</th>
+                            <th>الصف</th>
                             <th>القسم</th>
                             <th>الرقم السري</th>
                             <th>حالة الدرجات</th>
@@ -533,8 +566,493 @@
             ]
         };
 
+        // قوائم الطالبات المدمجة من الكشوفات (الاسم - الصف - المرحلة)
+        const INITIAL_ROSTER = [
+            // أول ثانوي - الصف 1/1
+            { name: "ابتهال ابراهيم غازي احمد عمر", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ابرار فوزي محمد أحمد محبوب", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ابرار قيس احمد سيف القدسي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ابرار محمد علي نعمان سعيد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "احتكام سليم عوض الجباحي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "احلام فهمي علي بن علي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "احلام نیاز محمد حسن", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ارزاق مطيع غالب محمد احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اروى احمد عبد الحكيم احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اريام ياسر محمد صالح", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ازهار زهیر جمیل", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسماء عبد الله حزام ناجي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسماء عدنان مهدي علي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسماء علي زيد احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسماء محفوظ محمد علي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسماء محمد قاسم عبد الله علي الصبري", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسمهان عبد الرقيب احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اسيل يا سرانور معتوق", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اطياف محمد عبد الدائم عبد الله عثمان", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "افنان سامي محمد أحمد حسان", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "افنان محمد حسن عبدالله", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "الهام محمد يحيى فتيني حسن", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امل امين علوي حسين", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امل محمد ناجي احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امنة عبد الله احمد سعيد محمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امنة محمد عبده قاسم", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امنه احمد عبدالله سالم ناصر الجفري", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امنه محمد علي محمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امنية مازن رمضان عبد الصمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "اميرة كامل محمد أحمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "امينة عبده حسين عبد الله", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "انتصار وضاح خليل عبد الجليل", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "انسام جعفر محمد عبدالله", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "انهار احمد غالب", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "انوار حسن احمد سعيد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ايات سمير احمد عبده قائد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ایمان حفيظ محمد عبده", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ایمان عهد عبدالله حسين", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ایمان محمد حسين محمد علي قنان", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "ایناس محمد نور احمد ولي محسن", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "آیه فرید منصور شاهر علي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "براءة احمد محمد احمد العميسي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "براءة عامر شمسان عبده", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "براءة محمد فتيني مهدي", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "بسمة رؤوف صالح أحمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "بسملة علي عبده احمد حسن", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "بسملة محمد عمر محمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "بشائر ماجد سعيد فاضل", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+            { name: "بشرى توفیق محمد احمد", stage: "أول ثانوي", classroom: "1/1", track: "scientific" },
+
+            // أول ثانوي - الصف 2/1
+            { name: "بغداد مرزوق صادق ناصر", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "تسنيم عصام ناجي محسن القوباني", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "تغريد أنور اسماعيل محمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "تغريد زياد سلطان عبدالله العلمي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "توكل صالح نصر عبد الرحمن", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جميلة ابوبكر احمد فتيني", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جميلة سليم عمر سليمان", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جميلة نبيل محمد أحمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنات عبد الكريم أحمد المعمري", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنات علاء علي صالح", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنى توحيد عبد الله ناجي علي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنى صالح احمد صالح", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنى محمد حسن حزام", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنى محمد علي عبدالله", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنى نظمي عبد الحبيب عبد الحكيم", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جنى ياسر عبد المعز احمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جود ناصر عبدالله سليمان", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "جوهرة علي صالح حسين المسيبلي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "حليمة ياسر صالح سالم طاهر", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "حنان معاذ حزام ثابت الحريبي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "حنين شوقي محمد علي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "حنين وضاح سالم ثابت", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "حورية وليد محمد صالح", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "حياة عبد الحكيم محمد حسين", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "خديجة عبد الناصر محمد اسماعيل", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "خديجة لطفي صالح أحمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "خديجة ياسر صالح شعفل", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "خلد ندیم عياش احمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "دانية محمد اسحاق عبد الكريم", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "دعاء حفيظ محمد عبده", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "ديمة وضاح سلطان عنتر", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "دينا عبد الفتاح علي محمد المعمري", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "راما فهمي عبد المجيد احمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رانيا فرسان حسن محمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رحاب سعيد محمد حسن محمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رضاء جلال حيدرة عبدربه", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رضية عيدروس محمد عبد الله", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رغد خالد محمد محسن احمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رغد سامح محمد بن محمد الزوبعة", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رغد عبد العزيز صالح عبد القوي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رغد عبد الله سعيد أحمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رغد ناصر محمد ناصر", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رغد ياسر ابراهيم حسين", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف رافت أحمد محمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف سعيد جسار قائد محمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف شكيب طارش يوسف", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف علي ثابت مهيوب", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف عمر محمد أحمد", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف فتحي علي غالب", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+            { name: "رهف مالك احمد محمد البعيثي", stage: "أول ثانوي", classroom: "2/1", track: "scientific" },
+
+            // أول ثانوي - الصف 3/1
+            { name: "رهف منير عزيز غلام", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رهف نبراس عارف سيف", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رهف نمران سلطان علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رهف هاني السيد علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رهف هشام عبدالله حمادي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رهف وضاح عبدالله محمد علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رهف وليد احمد صالح", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روان احمد محفوظ علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روان فتوان محمد هاشم", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روان فيصل منصور ناجي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روان محمد سعيد عبدالله", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روعة عدنان محمد هزاع", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روى عبد الملك محمد صالح مسعد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رويده أحمد حسن علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "روينة محمد عبده قاسم", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "رؤية وجدي نعمان احمد مقبل", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريتاج احمد سعيد العمودي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريم خالد عبيد عوض", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريم فكري جميل محمد سعيد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريم كرم عبد الكريم علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريم محمد عبدالله حسین", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريماس عيدروس علوي حسين السقاف", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريماس مرزوق محمد احمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "ريهام عزام حسين علي راجح", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "زاهية انيس عبد العزيز احمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "زهرة علاء سلطان احمد عمر", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "زينب صالح احمد حسين علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "زينب محمد محمود عبدالله", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سارة عبد الله علي حسن ناجي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سارة فهمي عبده فرحان", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سجى طارق عبده ردمان", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سدرة المنتهى سامي حسن", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سعيدة محمد علي محمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سما فؤاد عبده علي حمود", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سماح داؤود علي علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سماح عرفات محمد ثابت", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سمية علي عبد القادر علي", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سمية مجاهد سعيد فاضل", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سميحة انور احمد ثابت", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سميرة احمد حسین احمد جار الله", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سناء عبد الله بن عبدالله محمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سندس علي عبد العزيز صالح", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سهى سامي مختار عبد الرحمن", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "سهی هشام رتيلال جوبال", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "شروق وهيب ربيع سالم", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "شمس رامي عبده احمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+            { name: "شهد شوقي سالم صالح محمد", stage: "أول ثانوي", classroom: "3/1", track: "scientific" },
+
+            // أول ثانوي - الصف 4/1
+            { name: "شهد عزالدین سالم محمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "شيخة عصام محمد علي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "شيخة عيدروس محمد احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "شيماء احمد محسن عبده احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "شيماء عارف محمد احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "شيماء وضاح احمد محمد احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "صابرة علي محمد لطف", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "صابرين جامع عيسى", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "صفاء عبد الله علي هادي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "صفية رؤوف علي يوسف", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "ضياء عبد الحكيم عبد الله باسلطان", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "طيف اقبال محمود عبد المجيد عبد الرحيم", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "علا رامي محمد بن محمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عايدة شهاب احمد ياسين قائد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عائشة أنور أبو الحسين سعيد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عائشة عبد اللطيف علوان سلام", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عائشة عمار عيسى عمر", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عبير وليد صالح منصور", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عزيزة محمد عبد الله تميم المعمري", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "عهد حسين محمد عوض", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "غيداء طارق محمد عنتر", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة الخضر حسين محمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة ايهاب محمد الدبعي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة رائد عبد العزيز علي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة سالم محمد سلمان", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة سلطان حمود هلال", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة عباس علوي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة عبد الله علوي حسن السقاف", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة فواز فرحان محمد عبده", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة محمد عبد الله علي الدبعي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة محمد علي محمد سالم", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة محمد مهدي عمر", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فاطمة محمد ناصر حنش", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح احمد احمد قادري", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح احمد عبد الملك علي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح صلاح عوض علي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح فتحي عبد المولى عبد الله", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح محمد خالد ابراهيم", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح محمد رشاد سعید", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح نبيل عبدالله سعيد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فرح ياسين حسان سالم", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فردوس صالح علي صالح حسين", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فريدة وضاح فؤاد عبد الرحمن", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "فطوم لطفي مصطفي عبده الصبري", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "قمر صالح احمد عيسى", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "الجين طه حسين عبد الله", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "المياء محمد يحيى تركي", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "لول حسين عبد الخالق عبد الرزاق", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "لوله صلاح احمد عبده", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+            { name: "ليالي عبدالله احمد غالب احمد", stage: "أول ثانوي", classroom: "4/1", track: "scientific" },
+
+            // أول ثانوي - الصف 5/1
+            { name: "ليان صادق علي عبدالله سعيد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ليان علي بن علي خالد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ليان علي محسن علي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ليلى شوقي فاروق محمد حسن", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ليلى معاذ حزام ثابت الحريبي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ماريا سعيد عبد اللاه حسن", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ماريا عبد الرحمن محمد أحمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ماريا غسان نصر محسن", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام احمد عبده سلام", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام ادريس محمد يحيى احمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام حسن عبدالله سعيد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام حسين بن حسين عبدربه", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام عبد الله ایوب نزیر", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام عبدالله شرف عبدالله مقبل المجيدي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام محمد أحمد محمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مرام محمد عبده صالح", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مروی احمد عبده سلام", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مروى سالم عبده محمد علوان", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مروى صالح عبده صالح عبدالله", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مروى عبده سعيد سنان", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مروى لبيب محمد سعيد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مروى محمد عبد المجيد احمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مريم ايهاب عمر امبارك", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مريم محمد حسین احمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مريم معمر عبده عبدالله", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مريم نجيب اسماعيل محمد صالح", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مشاعل عاطف محمود محمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملاك بشير محمد عبدالله", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملاك احمد جمال علي عزاني", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملاك احمد محمد زيد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملاك عبد الباسط عبدالله غالب", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملاك محمد عوض قاسم ناصر", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك حافظ صالح محمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك عبد المولي يوسف حميد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك عمار محمد احمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك عمر احمد يحيى", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك محمد عبد الحكيم محمد حسين روشاني", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك معاذ محمد حسن", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملك نديم حسن محمد طيب", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ملكة محمد ناجي سعيد حسن", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "منار عبد العزيز علي احمد", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "منال أحمد محمد أحمد شمسان", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "منال شوقي محمد علي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "منى شعيب محمد العقربي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "منية ياسر جوهر مبارك", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "منية يوسف محمد يوسف", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مها فواز صلاح محمد عبدالله", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مودة وضاح سعيد جمن", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ميار عبدالله احمد سالم", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "ناهد عدنان محمد سالم صالح", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+            { name: "مواهب فضل علي ناجي", stage: "أول ثانوي", classroom: "5/1", track: "scientific" },
+
+            // أول ثانوي - الصف 6/1
+            { name: "نائلة زياد غازي يوسف", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نجوی احمد خليل أحمد سيف", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نجوی احمد علي احمد محمد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "ندى محمد عوض احمد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "ندى هاني حسين محسن", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نرمين فهد محمد غالب عبدالله", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نرمين ناصر حسن محمد عبدالولي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نظرة محمد احمد محمد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نظيرة رائد عبد الرحمن علي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نعيمة محمود ياسين خان", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نهاية عبده ناجي عبد الله", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نهلة نبيل فرحان نصر", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نهى رفيق محمد عبدالله", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نهى عبد الرحمن علي عثمان", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نهي نبيل علي احمد القاضي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نور محمد عمر صالح", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نور محمد قائد محمد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نورا ناظم رياض عبد المحمود", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نوران بسام احمد علي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "نوري اقبال علي محمد مسعود", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هاجر كامل عبدالله ردمان", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هاجر محمد ابراهيم عمر طرموم", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هبه عبد الكريم محمد علي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هبه عصام احمد ياسين قائد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هبه محمد علي محمد شيخ", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هبه وسام حمود هزاع", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هدى خالد عبد الجبار احمد القدسي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هدى عبد الرب عقيل عبد الواحد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هدى ياسر فضل عزي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هديل احمد محمد عبد الغفار الشميري", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هلا هاني محمد عبد الجبار", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "همسة عبد الفتاح محمد عبد الله", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هناء هاني أحمد محمد", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هند حسين احمد علي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هند وليد محمد سرور", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "هيا يحيى ابراهيم يحيى حيدرة", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "وداد توفيق هبيهب عبدالله", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "وديان فؤاد احمد سليمان", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "وردة وجيه عبد القادر ياسين", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "وفاء عبد الله الخضر عبده صالح", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "وداد صالح احمد حسين علي", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "وفاء بدر صالح", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "يارا طه يوسف ثابت", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "ياسمين محمد سالم يسلم", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "ياسمين محمد عبد اللطيف عبد الرحمن", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "يسرى سامي عبد الله علي عباس", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+            { name: "يسرى شوقي عبد الكريم عبد الرحمن", stage: "أول ثانوي", classroom: "6/1", track: "scientific" },
+
+            // ثانية ثانوي أدبي - ثانية /1 أدبي
+            { name: "سماء بلوك ر ع م ر عيد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "اخلاص حسن صالح بن صالح عمر", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "اروى محمد علي ناصر سعيد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "اسرار فوزي عمر محمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "اسماء وضاح علي عبد القادر", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "افراح ياسر سعيد سلطان المعمري", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "افنان رافت احمد مکرد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "الاء نواس نوفل حامد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "امل احمد محفوظ عبيد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "امنه عبده محمد القحم", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "امنية ابراهيم سالم عاشور", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "اميرة عادل ناجي عبدالله الصانبي", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "انيسة امير احمد محمد قاسم البرواني", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "آيات ياسر احمد عبدالله", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "بشاير بشير فرج بشير", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "بشرى عبدالودود فيصل نصر فرحان", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "بلقيس فهيم ناشر احمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "بيان وجيد محمود حسن", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "ترنيم عصام عبده مسعد غالب", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "تنيم مياس محمود عبد القادر", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "تهاني صلاح عبداللاه عبده", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "جمانة جمال عبده احمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "جنان عبدالله محمد سعيد باهمام", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "جنى عمار محمود احمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "جبره حسین ثابت يحيى", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "حفصة احمد حسن حسان سعد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "حماس عبد العليم عبد الرقيب عبد الغني", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "حياه عوض محمد عوض مخشوف", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "خديجة امين حسن احمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "خديجة صلاح محمد سالم", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "خديجة فؤاد عوض احمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "خلود فهيم عباس اسماعيل", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "خيريه مروان احمد شرف", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "دنيا فهمي محمد عبده", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "ردينه عبدالغني محمد احمد", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "رزان ایمن فرج عوض بايمين", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "رشا احمد سالم حسین", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "رغد سالم ابراهيم محمد حسین", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+            { name: "رغد عبد القادر صالح فرحان علي", stage: "ثانية ثانوي", classroom: "ثانية /1 أدبي", track: "literary" },
+
+            // ثانية ثانوي أدبي - ثانية /2 أدبي
+            { name: "رغد عمار عبد الرحمن اسماعيل", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "رفيف شهاب عبد الحميد عبد الستار", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "رنيم مصطفى احمد محمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "رهام محمد علي عبدالله", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "رهف عبدالله محمد قاسم", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "روان سعيد محمد سالم غانم", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "رؤى عاهد ثابت محمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "زينب عوض علي عوض الشقاع", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "زينب نائل جابر فتيني", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "سارة صالح اسماعيل صالح", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "سارة محمد صالح احمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "سمية مجيد محمد محسن محمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "سوسن اكرم شوعي احمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "سوسن مازن احمد سلامة", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "شهناز وهيب عبد العزيز عمر", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "صابرين علاء احمد قائد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "صفاء فهد علي عثمان", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "صفية احمد سعيد صالح مسعد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "صفية عصام احمد عمر طرموم", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "صفية نجيب علي عبدالله", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "عبير محمد علوي حسين", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "عبير ياسر علوي علي", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "عهد وثيق ناشر احمد علي", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "عوالي سعيد علي احمد حينه", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "غنى طه حسین احمد صدیق", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة احمد غالب ثابت مرعي", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة حسين عبد الله محمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة حلمي عبد الكريم سلمان", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة رعد احمد محمد سيف", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة عمار محمد احمد محمد حاجب", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة غازي محمد احمد المعمري", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فاطمة ناصر علي احمد السمين", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فرح مراد سعيد سالم سيف", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فطوم محمد سعيد عبدالله", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "فوزية ياسر احمد بن احمد عطا", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "كندة عهد عبدالله حسين هيثم", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+            { name: "كيان محبوب عبد الرحمن مير احمد", stage: "ثانية ثانوي", classroom: "ثانية /2 أدبي", track: "literary" },
+
+            // ثانية ثانوي أدبي - ثانية /3 أدبي
+            { name: "لمياء فتحي احمد ثابت داؤود", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "لوزه صلاح صالح عبد القوي الطفي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ليالي عدنان عبده احمد حسن", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "لينا محمود علي عبد الحميد الاهدل", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ليندا طارق احمد زيد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مرام ايهام احمد قائد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مروى فرسان حسن محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مريم رامي مختار احمد فقير", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مريم ماجد امين سعيد علي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مريم محمد عمر عبيد سعيد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مريم نبيل حسن حزام", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "مريم ماجد محمد اسماعیل شهاب", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ملاك صالح محسن محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ملاك عبد الملك حسن قحطان", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ملاك هاني احمد عبدة", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ملك ايمن محمد مهدي فدعق", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ملك سالم برك محمد التميمي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ملك محمد حيدر احمد محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "منه منير توفيق محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "منیره سری سعید باغوره", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نرمین امین عبدالله محمد عثمان", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نسرين محمد نعمان علي الصوفي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نسمة عبد الواحد محمد عقيل حيدرة", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نعايم محمد احمد عبدالله الشرعبي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نعمه شهاب علي محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نوارة محمد علي ناصر حزام", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نوال كرم حسن ناصر عبدالله", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نور احمد غالب احمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نور ادیب صالح محمد اليافعي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "نور علي عبدالله عمر عبدربه", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "هبه علي محمد عقلان", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "هبه مختار احمد عمر يحيى", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "هدى محمد يحيى عبدالله قاسم", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "هدى منير سالم قاسم محمد عباس", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "هيا عبد اللطيف فضل غالب", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "هيام عادل علي محمد شادلي", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "وفاء عبد الفتاح عبدالله يحيى", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ود محمد عيسى محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ورود جمال يحيى احمد حسن", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ياسمين خليل عبد المجيد محمد", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" },
+            { name: "ياسمين ياسر صالح سالم طاهر", stage: "ثانية ثانوي", classroom: "ثانية /3 أدبي", track: "literary" }
+        ];
+
+        // توحيد نص الاسم لمنع التكرار حتى مع اختلاف الهمزات أو المسافات
+        function normalizeStudentName(str) {
+            return String(str || "")
+                .replace(/[أإآٱ]/g, "ا")
+                .replace(/ى/g, "ي")
+                .replace(/ة/g, "ه")
+                .replace(/ؤ/g, "و")
+                .replace(/ئ/g, "ي")
+                .replace(/[\u064B-\u065F]/g, "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .toLowerCase();
+        }
+
+        function isDuplicateStudentName(name, existingList) {
+            const targetNorm = normalizeStudentName(name);
+            return existingList.some(s => normalizeStudentName(s.name) === targetNorm);
+        }
+
+        function buildInitialStudentsWithUniquePins() {
+            const usedPins = new Set();
+            const seenNormNames = new Set();
+            const result = [];
+
+            INITIAL_ROSTER.forEach((item, idx) => {
+                const norm = normalizeStudentName(item.name);
+                if (!norm || seenNormNames.has(norm)) return;
+                seenNormNames.add(norm);
+
+                let pin;
+                do {
+                    pin = Math.floor(100000 + Math.random() * 900000).toString();
+                } while (usedPins.has(pin));
+                usedPins.add(pin);
+
+                result.push({
+                    id: `aban_${Date.now()}_${idx}`,
+                    name: item.name.replace(/\s+/g, " ").trim(),
+                    stage: item.stage || "أول ثانوي",
+                    classroom: item.classroom || "1/1",
+                    track: item.track || "scientific",
+                    pin: pin,
+                    grades: {}
+                });
+            });
+
+            return result;
+        }
+
         // قاعدة البيانات المحلية (LocalStorage) كنسخة احتياطية سريعة
-        let studentsDB = JSON.parse(localStorage.getItem('aban_school_students')) || [];
+        let studentsDB = JSON.parse(localStorage.getItem('aban_school_students'));
+        if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
+            studentsDB = buildInitialStudentsWithUniquePins();
+            localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
+        }
         let currentSelectedStudentId = null;
 
         function setFirebaseStatus(msg, isErr = false) {
@@ -544,19 +1062,22 @@
             badge.style.color = isErr ? 'var(--danger)' : 'var(--secondary)';
         }
 
-        // جلب البيانات من Firebase Realtime Database
+        // جلب البيانات من Firebase Realtime Database (ودمج القوائم الأولية إذا كانت قاعدة البيانات فارغة)
         async function loadStudentsFromFirebase() {
             const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             try {
                 const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                if (Array.isArray(data)) {
+                if (Array.isArray(data) && data.filter(Boolean).length > 0) {
                     studentsDB = data.filter(Boolean);
-                } else if (data && typeof data === 'object') {
+                } else if (data && typeof data === 'object' && Object.keys(data).length > 0) {
                     studentsDB = Object.values(data);
                 } else {
-                    studentsDB = [];
+                    if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
+                        studentsDB = buildInitialStudentsWithUniquePins();
+                    }
+                    await persistStudentsDB();
                 }
                 localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
                 setFirebaseStatus("☁️ Firebase متصل");
@@ -694,26 +1215,36 @@
             document.getElementById('generated-pin').value = pin;
         }
 
-        // 5. حفظ طالبة جديدة
+        // 5. حفظ طالبة جديدة (مع منع تكرار الاسم نهائياً حتى لو اختلف الرقم السري)
         async function saveNewStudent() {
-            const name = document.getElementById('new-student-name').value.trim();
+            const name = document.getElementById('new-student-name').value.replace(/\s+/g, " ").trim();
+            const stage = document.getElementById('new-student-stage').value;
+            const classroom = document.getElementById('new-student-class').value;
             const track = document.getElementById('new-student-track').value;
             const pin = document.getElementById('generated-pin').value;
             const alertBox = document.getElementById('add-student-alert');
+            const errorBox = document.getElementById('add-student-error');
+
+            alertBox.style.display = 'none';
+            errorBox.style.display = 'none';
 
             if (name.split(/\s+/).length < 2) {
-                alert('يرجى إدخال الاسم الرباعي للطالبة بشكل صحيح.');
+                errorBox.textContent = '⚠️ يرجى إدخال الاسم الرباعي للطالبة بشكل صحيح.';
+                errorBox.style.display = 'block';
                 return;
             }
 
-            if (studentsDB.some(s => s.name === name)) {
-                alert('هذه الطالبة مسجلة مسبقاً في النظام!');
+            if (isDuplicateStudentName(name, studentsDB)) {
+                errorBox.textContent = '🚫 تكرار اسم الطالبة ممنوع! هذا الاسم مسجل مسبقاً في النظام ولا يُسمح بتكراره حتى لو اختلف الرقم السري.';
+                errorBox.style.display = 'block';
                 return;
             }
 
             const newStudent = {
                 id: Date.now().toString(),
                 name: name,
+                stage: stage,
+                classroom: classroom,
                 track: track,
                 pin: pin,
                 grades: {}
@@ -722,24 +1253,24 @@
             studentsDB.push(newStudent);
             await persistStudentsDB();
 
-            alertBox.innerHTML = `✅ تم تسجيل الطالبة <strong>${name}</strong> بنجاح! الرقم السري الخاص بها هو: <strong>${pin}</strong>`;
+            alertBox.innerHTML = `✅ تم تسجيل الطالبة <strong>${name}</strong> (${stage} - ${classroom}) بنجاح! الرقم السري الخاص بها هو: <strong>${pin}</strong>`;
             alertBox.style.display = 'block';
 
             document.getElementById('new-student-name').value = '';
             generateNewPin();
         }
 
-        // 6. الاقتراح التلقائي عند كتابة أول 3 أحرف
+        // 6. الاقتراح التلقائي عند كتابة أول 3 أحرف وإظهار الرقم السري والصف والمرحلة
         function handleNameAutocomplete(query, listId, isGradeSelection = false) {
             const listEl = document.getElementById(listId);
-            const cleanQuery = query.trim();
+            const cleanQuery = normalizeStudentName(query);
 
             if (cleanQuery.length < 3) {
                 listEl.style.display = 'none';
                 return;
             }
 
-            const matches = studentsDB.filter(s => s.name.includes(cleanQuery));
+            const matches = studentsDB.filter(s => normalizeStudentName(s.name).includes(cleanQuery));
             
             if (matches.length === 0) {
                 listEl.style.display = 'none';
@@ -751,7 +1282,15 @@
                 const div = document.createElement('div');
                 div.className = 'suggestion-item';
                 const trackName = student.track === 'scientific' ? 'علمي' : 'أدبي';
-                div.innerHTML = `<span>${student.name}</span> <small style="color:#64748b;">(${trackName} - ${student.pin})</small>`;
+                const stageLabel = student.stage || 'أول ثانوي';
+                const classLabel = student.classroom || '1/1';
+                div.innerHTML = `
+                    <div>
+                        <strong>${student.name}</strong>
+                        <div style="font-size:0.8rem; color:#64748b;">${stageLabel} - الصف ${classLabel} (${trackName})</div>
+                    </div>
+                    <span style="background:#e0e7ff; color:var(--primary); padding:0.2rem 0.6rem; border-radius:6px; font-family:monospace; font-weight:800;">الرقم السري: ${student.pin}</span>
+                `;
                 
                 div.onclick = () => {
                     if (isGradeSelection) {
@@ -767,7 +1306,7 @@
             listEl.style.display = 'block';
         }
 
-        // اختيار طالبة لرصد درجاتها
+        // اختيار طالبة لرصد درجاتها وإظهار رقمها السري وبياناتها
         function selectStudentForGrading(student) {
             currentSelectedStudentId = student.id;
             document.getElementById('grade-student-search').value = student.name;
@@ -776,6 +1315,8 @@
             const banner = document.getElementById('selected-student-banner');
             banner.classList.remove('hidden');
             document.getElementById('banner-name').textContent = student.name;
+            document.getElementById('banner-meta').textContent = `(${student.stage || 'أول ثانوي'} - الصف ${student.classroom || '1/1'})`;
+            document.getElementById('banner-pin').textContent = student.pin;
             
             const badge = document.getElementById('banner-track');
             badge.textContent = student.track === 'scientific' ? 'القسم العلمي' : 'القسم الأدبي';
@@ -861,7 +1402,7 @@
             tbody.innerHTML = '';
 
             if (studentsDB.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5">لا توجد طالبات مسجلات حتى الآن.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7">لا توجد طالبات مسجلات حتى الآن.</td></tr>';
                 return;
             }
 
@@ -869,7 +1410,9 @@
                 const hasGrades = Object.keys(student.grades || {}).length > 0;
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td style="font-weight:700;">${student.name}</td>
+                    <td style="font-weight:700; text-align:right;">${student.name}</td>
+                    <td>${student.stage || 'أول ثانوي'}</td>
+                    <td>${student.classroom || '1/1'}</td>
                     <td>${student.track === 'scientific' ? 'علمي' : 'أدبي'}</td>
                     <td style="font-family: monospace; font-size: 1.1rem; font-weight: bold; color: var(--primary);">${student.pin}</td>
                     <td>${hasGrades ? '<span style="color:var(--success);font-weight:bold;">تم الرصد ✓</span>' : '<span style="color:#94a3b8;">لم ترصد بعد</span>'}</td>
@@ -889,7 +1432,7 @@
             }
         }
 
-        // 10. البحث وعرض النتيجة لزائر الموقع (تطابق تام للاسم والرقم السري)
+        // 10. البحث وعرض النتيجة لزائر الموقع (تطابق الاسم والرقم السري)
         async function searchResult() {
             const inputName = document.getElementById('search-name').value.trim();
             const inputPin = document.getElementById('search-pin').value.trim();
@@ -907,8 +1450,8 @@
 
             await loadStudentsFromFirebase();
 
-            // التحقق من التطابق التام
-            const student = studentsDB.find(s => s.name === inputName && s.pin === inputPin);
+            const normInputName = normalizeStudentName(inputName);
+            const student = studentsDB.find(s => normalizeStudentName(s.name) === normInputName && String(s.pin).trim() === inputPin);
 
             if (!student) {
                 alertBox.textContent = '❌ البيانات غير متطابقة! تأكد من كتابة الاسم الرباعي والرقم السري بشكل صحيح.';
@@ -927,6 +1470,7 @@
             const badge = document.getElementById('res-student-track');
             badge.textContent = student.track === 'scientific' ? 'القسم العلمي' : 'القسم الأدبي';
             badge.className = 'badge ' + (student.track === 'scientific' ? 'badge-sci' : 'badge-lit');
+            document.getElementById('res-student-meta').textContent = `${student.stage || 'أول ثانوي'} — الصف ${student.classroom || '1/1'}`;
 
             const tbody = document.getElementById('res-grades-body');
             tbody.innerHTML = '';
