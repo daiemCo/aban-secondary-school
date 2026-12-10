@@ -310,26 +310,6 @@
         .badge-sci { background: #dbeafe; color: #1e40af; }
         .badge-lit { background: #fef3c7; color: #92400e; }
 
-        .auth-mode-switch {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 1.25rem;
-        }
-        .auth-mode-btn {
-            flex: 1;
-            padding: 0.55rem 0.8rem;
-            border-radius: 8px;
-            border: 1.5px solid var(--border);
-            background: #f8fafc;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .auth-mode-btn.active {
-            border-color: var(--primary);
-            background: #eff6ff;
-            color: var(--primary);
-        }
-
         .semester-banner-label {
             background: #eef2ff;
             color: var(--primary);
@@ -448,30 +428,23 @@
         </section>
 
         <section id="admin-login-section" class="card hidden" style="max-width: 480px; margin: 2rem auto;">
-            <h2 class="card-title">🔐 تسجيل دخول الإدارة</h2>
-            <div id="login-alert" class="alert alert-error">كلمة المرور غير صحيحة!</div>
+            <h2 class="card-title">🔐 تسجيل دخول الإدارة (كلمة المرور + الإيميل معاً)</h2>
+            <p style="margin-bottom: 1.2rem; color: #64748b; font-size: 0.92rem;">يجب إدخال <strong>كلمة المرور</strong> و<strong>البريد الإلكتروني (الإيميل)</strong> معاً للدخول ومزامنة البيانات.</p>
+            <div id="login-alert" class="alert alert-error">بيانات الدخول غير صحيحة!</div>
 
-            <div class="auth-mode-switch">
-                <button type="button" id="mode-pass-btn" class="auth-mode-btn active" onclick="setAuthMode('password')">🔑 دخول بكلمة المرور</button>
-                <button type="button" id="mode-email-btn" class="auth-mode-btn" onclick="setAuthMode('email')">✉️ دخول بالإيميل</button>
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label>كلمة المرور (الباسورد):</label>
+                <input type="password" id="admin-password" placeholder="أدخل الرمز السري للإدارة...">
             </div>
 
-            <div id="auth-password-box">
-                <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label>كلمة المرور (الباسورد):</label>
-                    <input type="password" id="admin-password" placeholder="أدخل الرمز السري للإدارة...">
-                </div>
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label>البريد الإلكتروني (الإيميل):</label>
+                <input type="email" id="admin-email" placeholder="example@gmail.com">
             </div>
 
-            <div id="auth-email-box" class="hidden">
-                <div class="form-group" style="margin-bottom: 1rem;">
-                    <label>البريد الإلكتروني (الإيميل):</label>
-                    <input type="email" id="admin-email" placeholder="example@gmail.com">
-                </div>
-                <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label>كلمة المرور الخاصة بالإيميل:</label>
-                    <input type="password" id="admin-email-password" placeholder="أدخل كلمة مرور الإيميل...">
-                </div>
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label>كلمة مرور حساب الإيميل (اختياري إذا نفس الباسورد):</label>
+                <input type="password" id="admin-email-password" placeholder="اتركه فارغاً لاستخدام كلمة المرور أعلاه...">
             </div>
 
             <div style="display: flex; gap: 10px;">
@@ -671,7 +644,6 @@
         const MAX_ADMIN_ATTEMPTS = 4;
         const LOCK_DURATION_MS = 30000;
         let ADMIN_PASS_SHA256 = "";
-        let currentAuthMode = "password";
         let firebaseIdToken = "";
 
         const SUBJECTS = {
@@ -1182,7 +1154,7 @@
 
         async function signInWithFirebaseEmail(email, password) {
             if (!FIREBASE_API_KEY) {
-                throw new Error("لم يتم ضبط FIREBASE_API_KEY في الكود بعد.");
+                return null;
             }
             const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`;
             const res = await fetch(url, {
@@ -1200,7 +1172,6 @@
             }
             firebaseIdToken = data.idToken;
             sessionStorage.setItem('aban_fb_token', firebaseIdToken);
-            sessionStorage.setItem('aban_fb_email', email.trim());
             return data;
         }
 
@@ -1338,27 +1309,6 @@
             document.getElementById(sectionId).classList.remove('hidden');
         }
 
-        function setAuthMode(mode) {
-            currentAuthMode = mode;
-            const passBtn = document.getElementById('mode-pass-btn');
-            const emailBtn = document.getElementById('mode-email-btn');
-            const passBox = document.getElementById('auth-password-box');
-            const emailBox = document.getElementById('auth-email-box');
-
-            if (mode === 'email') {
-                emailBtn.classList.add('active');
-                passBtn.classList.remove('active');
-                emailBox.classList.remove('hidden');
-                passBox.classList.add('hidden');
-            } else {
-                passBtn.classList.add('active');
-                emailBtn.classList.remove('active');
-                passBox.classList.remove('hidden');
-                emailBox.classList.add('hidden');
-            }
-            document.getElementById('login-alert').style.display = 'none';
-        }
-
         function openAdminLogin() {
             try {
                 if (sessionStorage.getItem('aban_admin_logged') === 'true') {
@@ -1383,7 +1333,14 @@
             return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
         }
 
+        function isValidEmailFormat(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+        }
+
         async function verifyAdminSecure() {
+            const passInput = document.getElementById('admin-password');
+            const emailInput = document.getElementById('admin-email');
+            const emailPassInput = document.getElementById('admin-email-password');
             const alertBox = document.getElementById('login-alert');
             const now = Date.now();
             const lockUntil = Number(sessionStorage.getItem(ADMIN_LOCK_KEY) || 0);
@@ -1395,35 +1352,18 @@
                 return;
             }
 
-            if (currentAuthMode === 'email') {
-                const emailVal = (document.getElementById('admin-email')?.value || '').trim();
-                const emailPassVal = (document.getElementById('admin-email-password')?.value || '').trim();
-                if (!emailVal || !emailPassVal) {
-                    alertBox.textContent = '⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور معاً.';
-                    alertBox.style.display = 'block';
-                    return;
-                }
-                try {
-                    await signInWithFirebaseEmail(emailVal, emailPassVal);
-                    sessionStorage.removeItem(ADMIN_FAILS_KEY);
-                    sessionStorage.removeItem(ADMIN_LOCK_KEY);
-                    sessionStorage.setItem('aban_admin_logged', 'true');
-                    alertBox.style.display = 'none';
-                    await loadStudentsFromFirebase(true);
-                    showSection('admin-dashboard');
-                    renderStudentsList();
-                    return;
-                } catch (err) {
-                    alertBox.textContent = `❌ تعذر الدخول بالإيميل: ${err.message}`;
-                    alertBox.style.display = 'block';
-                    return;
-                }
+            const enteredPass = (passInput?.value || '').trim();
+            const enteredEmail = (emailInput?.value || '').trim();
+            const enteredEmailPass = (emailPassInput?.value || '').trim() || enteredPass;
+
+            if (!enteredPass || !enteredEmail) {
+                alertBox.textContent = '⚠️ يجب إدخال كلمة المرور والإيميل معاً لإتمام الدخول.';
+                alertBox.style.display = 'block';
+                return;
             }
 
-            const passInput = document.getElementById('admin-password');
-            const enteredPass = (passInput?.value || '').trim();
-            if (!enteredPass) {
-                alertBox.textContent = '⚠️ يرجى إدخال كلمة المرور.';
+            if (!isValidEmailFormat(enteredEmail)) {
+                alertBox.textContent = '⚠️ يرجى إدخال بريد إلكتروني (إيميل) صحيح.';
                 alertBox.style.display = 'block';
                 return;
             }
@@ -1435,10 +1375,13 @@
                 const enteredHash = await sha256Hex(enteredPass);
 
                 if (enteredHash === ADMIN_PASS_SHA256) {
+                    await signInWithFirebaseEmail(enteredEmail, enteredEmailPass);
+                    sessionStorage.setItem('aban_fb_email', enteredEmail);
                     sessionStorage.removeItem(ADMIN_FAILS_KEY);
                     sessionStorage.removeItem(ADMIN_LOCK_KEY);
                     sessionStorage.setItem('aban_admin_logged', 'true');
                     alertBox.style.display = 'none';
+                    await loadStudentsFromFirebase(true);
                     showSection('admin-dashboard');
                     renderStudentsList();
                 } else {
@@ -1456,7 +1399,7 @@
                     alertBox.style.display = 'block';
                 }
             } catch (err) {
-                alertBox.textContent = `⚠️ تعذر التحقق التشفيري في هذا المتصفح: ${err.message}`;
+                alertBox.textContent = `⚠️ تعذر إتمام التحقق: ${err.message}`;
                 alertBox.style.display = 'block';
             }
         }
