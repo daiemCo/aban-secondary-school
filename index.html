@@ -309,6 +309,49 @@
         }
         .badge-sci { background: #dbeafe; color: #1e40af; }
         .badge-lit { background: #fef3c7; color: #92400e; }
+
+        .auth-mode-switch {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1.25rem;
+        }
+        .auth-mode-btn {
+            flex: 1;
+            padding: 0.55rem 0.8rem;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: #f8fafc;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .auth-mode-btn.active {
+            border-color: var(--primary);
+            background: #eff6ff;
+            color: var(--primary);
+        }
+
+        .semester-banner-label {
+            background: #eef2ff;
+            color: var(--primary);
+            border: 1px solid #c7d2fe;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .semester-switch-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
     </style>
 </head>
 <body>
@@ -360,6 +403,13 @@
                     <label>الرقم السري:</label>
                     <input type="text" id="search-pin" placeholder="أدخل الرقم السري الخاص بالطالبة...">
                 </div>
+                <div class="form-group">
+                    <label>الفصل الدراسي:</label>
+                    <select id="search-semester">
+                        <option value="first">الفصل الأول</option>
+                        <option value="second">الفصل الثاني</option>
+                    </select>
+                </div>
             </div>
 
             <button class="btn btn-secondary" onclick="searchResult()" style="width: 100%; justify-content: center; font-size: 1.1rem;">
@@ -372,6 +422,7 @@
                         <h3 id="res-student-name" style="color: var(--primary);"></h3>
                         <span id="res-student-track" class="badge"></span>
                         <span id="res-student-meta" style="margin-right: 8px; font-weight: 700; color: #334155; font-size: 0.9rem;"></span>
+                        <span id="res-semester-label" style="margin-right: 8px; font-weight: 800; color: var(--secondary); font-size: 0.9rem;"></span>
                     </div>
                     <div style="text-align: left;">
                         <div>المجموع الكلي: <strong id="res-total-score" style="font-size: 1.2rem; color: var(--secondary);"></strong></div>
@@ -384,6 +435,7 @@
                         <thead>
                             <tr>
                                 <th>المادة الدراسية</th>
+                                <th>أعمال السنة</th>
                                 <th>أعمال الشهر</th>
                                 <th>الاختبار الشهري</th>
                                 <th>المجموع</th>
@@ -395,19 +447,38 @@
             </div>
         </section>
 
-        <section id="admin-login-section" class="card hidden" style="max-width: 450px; margin: 2rem auto;">
+        <section id="admin-login-section" class="card hidden" style="max-width: 480px; margin: 2rem auto;">
             <h2 class="card-title">🔐 تسجيل دخول الإدارة</h2>
             <div id="login-alert" class="alert alert-error">كلمة المرور غير صحيحة!</div>
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label>كلمة المرور (الباسورد):</label>
-                <input type="password" id="admin-password" placeholder="أدخل الرمز السري للإدارة...">
+
+            <div class="auth-mode-switch">
+                <button type="button" id="mode-pass-btn" class="auth-mode-btn active" onclick="setAuthMode('password')">🔑 دخول بكلمة المرور</button>
+                <button type="button" id="mode-email-btn" class="auth-mode-btn" onclick="setAuthMode('email')">✉️ دخول بالإيميل</button>
             </div>
+
+            <div id="auth-password-box">
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label>كلمة المرور (الباسورد):</label>
+                    <input type="password" id="admin-password" placeholder="أدخل الرمز السري للإدارة...">
+                </div>
+            </div>
+
+            <div id="auth-email-box" class="hidden">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label>البريد الإلكتروني (الإيميل):</label>
+                    <input type="email" id="admin-email" placeholder="example@gmail.com">
+                </div>
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label>كلمة المرور الخاصة بالإيميل:</label>
+                    <input type="password" id="admin-email-password" placeholder="أدخل كلمة مرور الإيميل...">
+                </div>
+            </div>
+
             <div style="display: flex; gap: 10px;">
                 <button class="btn btn-primary" onclick="verifyAdminSecure()" style="flex: 1; justify-content: center;">دخول</button>
                 <button class="btn btn-outline" onclick="showSection('visitor-section')">إلغاء</button>
             </div>
         </section>
-
         <section id="admin-dashboard" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px;">
                 <h2 style="color: var(--primary);">⚙️ لوحة تحكم ثانوية أبان</h2>
@@ -493,7 +564,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label>1. اختر القسم لعرض مواده:</label>
-                        <select id="admin-track-filter" onchange="renderSubjectsTable()">
+                        <select id="admin-track-filter" onchange="refreshGradesTableForCurrentSelection()">
                             <option value="scientific">القسم العلمي (11 مادة)</option>
                             <option value="literary">القسم الأدبي (15 مادة)</option>
                         </select>
@@ -504,6 +575,29 @@
                         <input type="text" id="grade-student-search" placeholder="اكتب أول 3 أحرف من اسم الطالبة..." oninput="handleNameAutocomplete(this.value, 'grade-suggestions', true)">
                         <div id="grade-suggestions" class="suggestions-list"></div>
                     </div>
+
+                    <div class="form-group">
+                        <label>3. اختر الفصل الدراسي:</label>
+                        <select id="admin-semester-select" onchange="refreshGradesTableForCurrentSelection()">
+                            <option value="first">الفصل الأول</option>
+                            <option value="second">الفصل الثاني</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>4. الشهر:</label>
+                        <select id="admin-month-select" onchange="refreshGradesTableForCurrentSelection()">
+                            <option value="الشهر الأول">الشهر الأول</option>
+                            <option value="الشهر الثاني">الشهر الثاني</option>
+                            <option value="الشهر الثالث">الشهر الثالث</option>
+                            <option value="الشهر الرابع">الشهر الرابع</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="semester-switch-bar">
+                    <button type="button" id="btn-sem-first" class="btn btn-primary" onclick="selectAdminSemester('first')">الفصل الأول</button>
+                    <button type="button" id="btn-sem-second" class="btn btn-outline" onclick="selectAdminSemester('second')">الفصل الثاني</button>
                 </div>
 
                 <div id="selected-student-banner" class="hidden" style="background: #eff6ff; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
@@ -518,11 +612,18 @@
 
                 <div id="grades-alert" class="alert alert-success"></div>
 
+                <div class="semester-banner-label">
+                    <span id="active-semester-title">الفصل الأول</span>
+                    <span id="active-month-title" style="color: var(--secondary);">الشهر الأول</span>
+                    <span style="font-size: 0.85rem; font-weight: 600; color: #475569;">إدخال درجات الطالبات</span>
+                </div>
+
                 <div class="table-responsive">
                     <table>
                         <thead>
                             <tr>
-                                <th style="width: 40%;">المادة الدراسية</th>
+                                <th style="width: 36%;">المادة الدراسية</th>
+                                <th>أعمال السنة</th>
                                 <th>أعمال الشهر</th>
                                 <th>الاختبار الشهري</th>
                                 <th>المجموع</th>
@@ -563,12 +664,15 @@
     <script>
         const FIREBASE_DB_URL = "https://aban-secondary-school-default-rtdb.firebaseio.com";
         const FIREBASE_NODE = "aban_school_students";
+        const FIREBASE_API_KEY = ""; // ضع هنا مفتاح apiKey لمشروع Firebase لتفعيل تسجيل الدخول بالإيميل مباشرة
 
         const ADMIN_LOCK_KEY = "aban_admin_lock_until";
         const ADMIN_FAILS_KEY = "aban_admin_fail_count";
         const MAX_ADMIN_ATTEMPTS = 4;
         const LOCK_DURATION_MS = 30000;
         let ADMIN_PASS_SHA256 = "";
+        let currentAuthMode = "password";
+        let firebaseIdToken = "";
 
         const SUBJECTS = {
             scientific: [
@@ -1037,7 +1141,11 @@
                     classroom: item.classroom || "1/1",
                     track: item.track || "scientific",
                     pin: pin,
-                    grades: {}
+                    grades: {},
+                    semesters: {
+                        first: {},
+                        second: {}
+                    }
                 });
             });
 
@@ -1059,6 +1167,12 @@
 
         let currentSelectedStudentId = null;
 
+        function getFirebaseEndpoint() {
+            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+            const authQuery = firebaseIdToken ? `?auth=${encodeURIComponent(firebaseIdToken)}` : "";
+            return `${cleanUrl}/${FIREBASE_NODE}.json${authQuery}`;
+        }
+
         function setFirebaseStatus(msg, isErr = false) {
             const badge = document.getElementById('firebase-status-badge');
             if (!badge) return;
@@ -1066,14 +1180,37 @@
             badge.style.color = isErr ? 'var(--danger)' : 'var(--secondary)';
         }
 
+        async function signInWithFirebaseEmail(email, password) {
+            if (!FIREBASE_API_KEY) {
+                throw new Error("لم يتم ضبط FIREBASE_API_KEY في الكود بعد.");
+            }
+            const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`;
+            const res = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: email.trim(),
+                    password: password,
+                    returnSecureToken: true
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.idToken) {
+                throw new Error(data?.error?.message || "فشل تسجيل الدخول بالإيميل");
+            }
+            firebaseIdToken = data.idToken;
+            sessionStorage.setItem('aban_fb_token', firebaseIdToken);
+            sessionStorage.setItem('aban_fb_email', email.trim());
+            return data;
+        }
+
         async function loadStudentsFromFirebase(forceSync = false) {
             if (!forceSync && Array.isArray(studentsDB) && studentsDB.length > 0) {
                 setFirebaseStatus("☁️ الكاش جاهز (موفر للكيلوبايت)");
                 return;
             }
-            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             try {
-                const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`);
+                const res = await fetch(getFirebaseEndpoint());
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 if (Array.isArray(data) && data.filter(Boolean).length > 0) {
@@ -1097,9 +1234,8 @@
             try {
                 localStorage.setItem('aban_school_students', JSON.stringify(studentsDB));
             } catch (_) {}
-            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
             try {
-                const res = await fetch(`${cleanUrl}/${FIREBASE_NODE}.json`, {
+                const res = await fetch(getFirebaseEndpoint(), {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(studentsDB)
@@ -1112,8 +1248,7 @@
         }
 
         async function verifyFirebaseFullCheck() {
-            const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
-            const endpoint = `${cleanUrl}/${FIREBASE_NODE}.json`;
+            const endpoint = getFirebaseEndpoint();
             try {
                 setFirebaseStatus("🔍 جاري الفحص الشامل...");
                 const readRes = await fetch(endpoint, { method: "GET" });
@@ -1167,8 +1302,14 @@
             try {
                 updateDates();
                 generateNewPin();
+                updateSemesterUI();
                 renderSubjectsTable();
                 ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
+                firebaseIdToken = sessionStorage.getItem('aban_fb_token') || "";
+                const savedEmail = sessionStorage.getItem('aban_fb_email') || "";
+                if (savedEmail && document.getElementById('admin-email')) {
+                    document.getElementById('admin-email').value = savedEmail;
+                }
                 if (!Array.isArray(studentsDB) || studentsDB.length === 0) {
                     await loadStudentsFromFirebase(true);
                 } else {
@@ -1197,6 +1338,27 @@
             document.getElementById(sectionId).classList.remove('hidden');
         }
 
+        function setAuthMode(mode) {
+            currentAuthMode = mode;
+            const passBtn = document.getElementById('mode-pass-btn');
+            const emailBtn = document.getElementById('mode-email-btn');
+            const passBox = document.getElementById('auth-password-box');
+            const emailBox = document.getElementById('auth-email-box');
+
+            if (mode === 'email') {
+                emailBtn.classList.add('active');
+                passBtn.classList.remove('active');
+                emailBox.classList.remove('hidden');
+                passBox.classList.add('hidden');
+            } else {
+                passBtn.classList.add('active');
+                emailBtn.classList.remove('active');
+                passBox.classList.remove('hidden');
+                emailBox.classList.add('hidden');
+            }
+            document.getElementById('login-alert').style.display = 'none';
+        }
+
         function openAdminLogin() {
             try {
                 if (sessionStorage.getItem('aban_admin_logged') === 'true') {
@@ -1204,6 +1366,7 @@
                     renderStudentsList();
                 } else {
                     document.getElementById('admin-password').value = '';
+                    document.getElementById('admin-email-password').value = '';
                     document.getElementById('login-alert').style.display = 'none';
                     showSection('admin-login-section');
                 }
@@ -1221,7 +1384,6 @@
         }
 
         async function verifyAdminSecure() {
-            const passInput = document.getElementById('admin-password');
             const alertBox = document.getElementById('login-alert');
             const now = Date.now();
             const lockUntil = Number(sessionStorage.getItem(ADMIN_LOCK_KEY) || 0);
@@ -1233,6 +1395,32 @@
                 return;
             }
 
+            if (currentAuthMode === 'email') {
+                const emailVal = (document.getElementById('admin-email')?.value || '').trim();
+                const emailPassVal = (document.getElementById('admin-email-password')?.value || '').trim();
+                if (!emailVal || !emailPassVal) {
+                    alertBox.textContent = '⚠️ يرجى إدخال البريد الإلكتروني وكلمة المرور معاً.';
+                    alertBox.style.display = 'block';
+                    return;
+                }
+                try {
+                    await signInWithFirebaseEmail(emailVal, emailPassVal);
+                    sessionStorage.removeItem(ADMIN_FAILS_KEY);
+                    sessionStorage.removeItem(ADMIN_LOCK_KEY);
+                    sessionStorage.setItem('aban_admin_logged', 'true');
+                    alertBox.style.display = 'none';
+                    await loadStudentsFromFirebase(true);
+                    showSection('admin-dashboard');
+                    renderStudentsList();
+                    return;
+                } catch (err) {
+                    alertBox.textContent = `❌ تعذر الدخول بالإيميل: ${err.message}`;
+                    alertBox.style.display = 'block';
+                    return;
+                }
+            }
+
+            const passInput = document.getElementById('admin-password');
             const enteredPass = (passInput?.value || '').trim();
             if (!enteredPass) {
                 alertBox.textContent = '⚠️ يرجى إدخال كلمة المرور.';
@@ -1275,6 +1463,8 @@
 
         function logoutAdmin() {
             sessionStorage.removeItem('aban_admin_logged');
+            sessionStorage.removeItem('aban_fb_token');
+            firebaseIdToken = "";
             showSection('visitor-section');
         }
 
@@ -1288,7 +1478,7 @@
             document.getElementById(tabId).classList.remove('hidden');
 
             if (tabId === 'students-list-tab') renderStudentsList();
-            if (tabId === 'enter-grades-tab') renderSubjectsTable();
+            if (tabId === 'enter-grades-tab') refreshGradesTableForCurrentSelection();
         }
 
         function generateNewPin() {
@@ -1331,7 +1521,11 @@
                 classroom: classroom,
                 track: track,
                 pin: pin,
-                grades: {}
+                grades: {},
+                semesters: {
+                    first: {},
+                    second: {}
+                }
             };
 
             studentsDB.push(newStudent);
@@ -1400,6 +1594,69 @@
             listEl.style.display = 'block';
         }
 
+        function getActiveSemesterKey() {
+            const sel = document.getElementById('admin-semester-select');
+            return sel && sel.value === 'second' ? 'second' : 'first';
+        }
+
+        function getActiveMonthLabel() {
+            return document.getElementById('admin-month-select')?.value || 'الشهر الأول';
+        }
+
+        function selectAdminSemester(semKey) {
+            const sel = document.getElementById('admin-semester-select');
+            if (sel) sel.value = semKey;
+            refreshGradesTableForCurrentSelection();
+        }
+
+        function updateSemesterUI() {
+            const sem = getActiveSemesterKey();
+            const monthLabel = getActiveMonthLabel();
+            const titleEl = document.getElementById('active-semester-title');
+            const monthTitleEl = document.getElementById('active-month-title');
+            const btnFirst = document.getElementById('btn-sem-first');
+            const btnSecond = document.getElementById('btn-sem-second');
+            if (titleEl) {
+                titleEl.textContent = sem === 'second' ? 'الفصل الثاني' : 'الفصل الأول';
+            }
+            if (monthTitleEl) {
+                monthTitleEl.textContent = monthLabel;
+            }
+            if (btnFirst && btnSecond) {
+                if (sem === 'second') {
+                    btnSecond.className = 'btn btn-primary';
+                    btnFirst.className = 'btn btn-outline';
+                } else {
+                    btnFirst.className = 'btn btn-primary';
+                    btnSecond.className = 'btn btn-outline';
+                }
+            }
+        }
+
+        function getStudentSemesterGrades(student, semKey) {
+            if (!student) return {};
+            if (student.semesters && student.semesters[semKey] && Object.keys(student.semesters[semKey]).length > 0) {
+                return student.semesters[semKey];
+            }
+            if (semKey === 'first' && student.grades && Object.keys(student.grades).length > 0) {
+                return student.grades;
+            }
+            return {};
+        }
+
+        function refreshGradesTableForCurrentSelection() {
+            updateSemesterUI();
+            const sem = getActiveSemesterKey();
+            if (currentSelectedStudentId) {
+                const student = studentsDB.find(s => s?.id === currentSelectedStudentId);
+                if (student) {
+                    renderSubjectsTable(getStudentSemesterGrades(student, sem));
+                    return;
+                }
+            }
+            renderSubjectsTable({});
+        }
+
         function selectStudentForGrading(student) {
             currentSelectedStudentId = student.id;
             document.getElementById('grade-student-search').value = student.name;
@@ -1415,7 +1672,9 @@
             badge.textContent = student.track === 'scientific' ? 'القسم العلمي' : 'القسم الأدبي';
             badge.className = 'badge ' + (student.track === 'scientific' ? 'badge-sci' : 'badge-lit');
 
-            renderSubjectsTable(student.grades);
+            updateSemesterUI();
+            const sem = getActiveSemesterKey();
+            renderSubjectsTable(getStudentSemesterGrades(student, sem));
         }
 
         function renderSubjectsTable(existingGrades = {}) {
@@ -1425,13 +1684,21 @@
             tbody.innerHTML = '';
 
             subjectsList.forEach(subject => {
+                const yearWorkVal = existingGrades?.[subject]?.yearWork ?? '';
                 const workVal = existingGrades?.[subject]?.work ?? '';
                 const examVal = existingGrades?.[subject]?.exam ?? '';
-                const totalVal = (workVal !== '' || examVal !== '') ? (Number(workVal) + Number(examVal)) : 0;
+                const totalVal = (yearWorkVal !== '' || workVal !== '' || examVal !== '')
+                    ? (Number(yearWorkVal) + Number(workVal) + Number(examVal))
+                    : 0;
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td style="font-weight: 700; text-align: right;">${subject}</td>
+                    <td>
+                        <input type="number" min="0" max="100" class="grade-input year-work-input" 
+                               data-subject="${subject}" value="${yearWorkVal}" 
+                               oninput="calculateRowTotal(this)" placeholder="0">
+                    </td>
                     <td>
                         <input type="number" min="0" max="100" class="grade-input work-input" 
                                data-subject="${subject}" value="${workVal}" 
@@ -1450,9 +1717,10 @@
 
         function calculateRowTotal(inputEl) {
             const row = inputEl.closest('tr');
+            const yearWork = Number(row.querySelector('.year-work-input').value) || 0;
             const work = Number(row.querySelector('.work-input').value) || 0;
             const exam = Number(row.querySelector('.exam-input').value) || 0;
-            row.querySelector('.row-total').textContent = work + exam;
+            row.querySelector('.row-total').textContent = yearWork + work + exam;
         }
 
         async function saveStudentGrades() {
@@ -1464,27 +1732,48 @@
             const studentIndex = studentsDB.findIndex(s => s?.id === currentSelectedStudentId);
             if (studentIndex === -1) return;
 
+            const sem = getActiveSemesterKey();
+            const semLabel = sem === 'second' ? 'الفصل الثاني' : 'الفصل الأول';
+            const monthLabel = getActiveMonthLabel();
             const rows = document.querySelectorAll('#admin-subjects-body tr');
             const gradesData = {};
 
             rows.forEach(row => {
                 const subject = row.querySelector('.work-input').dataset.subject;
+                const yearWork = Number(row.querySelector('.year-work-input').value) || 0;
                 const work = Number(row.querySelector('.work-input').value) || 0;
                 const exam = Number(row.querySelector('.exam-input').value) || 0;
                 gradesData[subject] = {
+                    yearWork: yearWork,
                     work: work,
                     exam: exam,
-                    total: work + exam
+                    month: monthLabel,
+                    total: yearWork + work + exam
                 };
             });
 
-            studentsDB[studentIndex].grades = gradesData;
+            if (!studentsDB[studentIndex].semesters || typeof studentsDB[studentIndex].semesters !== 'object') {
+                studentsDB[studentIndex].semesters = { first: {}, second: {} };
+            }
+            studentsDB[studentIndex].semesters[sem] = gradesData;
+            if (sem === 'first') {
+                studentsDB[studentIndex].grades = gradesData;
+            }
+
             await persistStudentsDB();
 
             const alertBox = document.getElementById('grades-alert');
-            alertBox.textContent = `✅ تم حفظ درجات الطالبة (${studentsDB[studentIndex].name}) بنجاح!`;
+            alertBox.textContent = `✅ تم حفظ درجات الطالبة (${studentsDB[studentIndex].name}) - ${semLabel} (${monthLabel}) بنجاح!`;
             alertBox.style.display = 'block';
             setTimeout(() => alertBox.style.display = 'none', 4000);
+        }
+
+        function studentHasAnyGrades(student) {
+            if (!student) return false;
+            const hasLegacy = student.grades && typeof student.grades === 'object' && Object.keys(student.grades).length > 0;
+            const hasFirst = student.semesters?.first && typeof student.semesters.first === 'object' && Object.keys(student.semesters.first).length > 0;
+            const hasSecond = student.semesters?.second && typeof student.semesters.second === 'object' && Object.keys(student.semesters.second).length > 0;
+            return Boolean(hasLegacy || hasFirst || hasSecond);
         }
 
         function renderStudentsList() {
@@ -1501,7 +1790,7 @@
 
                 const fragment = document.createDocumentFragment();
                 list.forEach(student => {
-                    const hasGrades = student.grades && typeof student.grades === 'object' && Object.keys(student.grades).length > 0;
+                    const hasGrades = studentHasAnyGrades(student);
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td style="font-weight:700; text-align:right;">${student.name || ''}</td>
@@ -1533,6 +1822,7 @@
         async function searchResult() {
             const inputName = document.getElementById('search-name').value.trim();
             const inputPin = document.getElementById('search-pin').value.trim();
+            const selectedSem = document.getElementById('search-semester')?.value || 'first';
             const alertBox = document.getElementById('visitor-alert');
             const resultBox = document.getElementById('result-display');
 
@@ -1561,8 +1851,11 @@
                 return;
             }
 
-            if (!student.grades || Object.keys(student.grades).length === 0) {
-                alertBox.textContent = 'ℹ️ تم العثور على الطالبة، ولكن لم يتم رصد درجاتها من قبل الإدارة بعد.';
+            const semGrades = getStudentSemesterGrades(student, selectedSem);
+            const semText = selectedSem === 'second' ? 'الفصل الثاني' : 'الفصل الأول';
+
+            if (!semGrades || Object.keys(semGrades).length === 0) {
+                alertBox.textContent = `ℹ️ تم العثور على الطالبة، ولكن لم يتم رصد درجات (${semText}) من قبل الإدارة بعد.`;
                 alertBox.style.display = 'block';
                 return;
             }
@@ -1572,6 +1865,7 @@
             badge.textContent = student.track === 'scientific' ? 'القسم العلمي' : 'القسم الأدبي';
             badge.className = 'badge ' + (student.track === 'scientific' ? 'badge-sci' : 'badge-lit');
             document.getElementById('res-student-meta').textContent = `${student.stage || 'أول ثانوي'} — الصف ${student.classroom || '1/1'}`;
+            document.getElementById('res-semester-label').textContent = `• ${semText}`;
 
             const tbody = document.getElementById('res-grades-body');
             tbody.innerHTML = '';
@@ -1580,15 +1874,19 @@
             let grandTotal = 0;
 
             subjectsList.forEach(subject => {
-                const g = student.grades[subject] || { work: 0, exam: 0, total: 0 };
-                grandTotal += Number(g.total) || 0;
+                const g = semGrades[subject] || { yearWork: 0, work: 0, exam: 0, total: 0 };
+                const rowTotal = (g.total !== undefined && g.total !== null)
+                    ? (Number(g.total) || 0)
+                    : ((Number(g.yearWork) || 0) + (Number(g.work) || 0) + (Number(g.exam) || 0));
+                grandTotal += rowTotal;
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td style="font-weight:700; text-align:right;">${subject}</td>
+                    <td>${g.yearWork ?? 0}</td>
                     <td>${g.work ?? 0}</td>
                     <td>${g.exam ?? 0}</td>
-                    <td class="total-cell">${g.total ?? 0}</td>
+                    <td class="total-cell">${rowTotal}</td>
                 `;
                 tbody.appendChild(tr);
             });
