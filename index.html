@@ -428,23 +428,18 @@
         </section>
 
         <section id="admin-login-section" class="card hidden" style="max-width: 480px; margin: 2rem auto;">
-            <h2 class="card-title">🔐 تسجيل دخول الإدارة (كلمة المرور + الإيميل معاً)</h2>
-            <p style="margin-bottom: 1.2rem; color: #64748b; font-size: 0.92rem;">يجب إدخال <strong>كلمة المرور</strong> و<strong>البريد الإلكتروني (الإيميل)</strong> معاً للدخول ومزامنة البيانات.</p>
+            <h2 class="card-title">🔐 تسجيل دخول الإدارة (مصادقة Firebase)</h2>
+            <p style="margin-bottom: 1.2rem; color: #64748b; font-size: 0.92rem;">أدخل <strong>البريد الإلكتروني</strong> و<strong>كلمة المرور</strong> المسجّلين في Firebase لإدارة الدرجات.</p>
             <div id="login-alert" class="alert alert-error">بيانات الدخول غير صحيحة!</div>
 
             <div class="form-group" style="margin-bottom: 1rem;">
-                <label>كلمة المرور (الباسورد):</label>
-                <input type="password" id="admin-password" placeholder="أدخل الرمز السري للإدارة...">
-            </div>
-
-            <div class="form-group" style="margin-bottom: 1rem;">
-                <label>البريد الإلكتروني (الإيميل):</label>
-                <input type="email" id="admin-email" placeholder="example@gmail.com">
+                <label>البريد الإلكتروني للإدارة:</label>
+                <input type="email" id="admin-email" placeholder="example@gmail.com" required>
             </div>
 
             <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label>كلمة مرور حساب الإيميل (اختياري إذا نفس الباسورد):</label>
-                <input type="password" id="admin-email-password" placeholder="اتركه فارغاً لاستخدام كلمة المرور أعلاه...">
+                <label>كلمة المرور:</label>
+                <input type="password" id="admin-email-password" placeholder="أدخل كلمة مرور حساب الإدارة..." required>
             </div>
 
             <div style="display: flex; gap: 10px;">
@@ -452,6 +447,7 @@
                 <button class="btn btn-outline" onclick="showSection('visitor-section')">إلغاء</button>
             </div>
         </section>
+
         <section id="admin-dashboard" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px;">
                 <h2 style="color: var(--primary);">⚙️ لوحة تحكم ثانوية أبان</h2>
@@ -637,13 +633,12 @@
     <script>
         const FIREBASE_DB_URL = "https://aban-secondary-school-default-rtdb.firebaseio.com";
         const FIREBASE_NODE = "aban_school_students";
-        const FIREBASE_API_KEY = ""; // ضع هنا مفتاح apiKey لمشروع Firebase لتفعيل تسجيل الدخول بالإيميل مباشرة
+        const FIREBASE_API_KEY = "AIzaSyBSh1KmhNj7Nh9mIRF4fAEKk4gaUO_EQDk";
 
         const ADMIN_LOCK_KEY = "aban_admin_lock_until";
         const ADMIN_FAILS_KEY = "aban_admin_fail_count";
         const MAX_ADMIN_ATTEMPTS = 4;
         const LOCK_DURATION_MS = 30000;
-        let ADMIN_PASS_SHA256 = "";
         let firebaseIdToken = "";
 
         const SUBJECTS = {
@@ -1154,7 +1149,7 @@
 
         async function signInWithFirebaseEmail(email, password) {
             if (!FIREBASE_API_KEY) {
-                return null;
+                throw new Error("مفتاح FIREBASE_API_KEY غير مضبوط");
             }
             const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`;
             const res = await fetch(url, {
@@ -1275,7 +1270,6 @@
                 generateNewPin();
                 updateSemesterUI();
                 renderSubjectsTable();
-                ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
                 firebaseIdToken = sessionStorage.getItem('aban_fb_token') || "";
                 const savedEmail = sessionStorage.getItem('aban_fb_email') || "";
                 if (savedEmail && document.getElementById('admin-email')) {
@@ -1311,12 +1305,12 @@
 
         function openAdminLogin() {
             try {
-                if (sessionStorage.getItem('aban_admin_logged') === 'true') {
+                if (sessionStorage.getItem('aban_admin_logged') === 'true' && firebaseIdToken) {
                     showSection('admin-dashboard');
                     renderStudentsList();
                 } else {
-                    document.getElementById('admin-password').value = '';
-                    document.getElementById('admin-email-password').value = '';
+                    const emailPassEl = document.getElementById('admin-email-password');
+                    if (emailPassEl) emailPassEl.value = '';
                     document.getElementById('login-alert').style.display = 'none';
                     showSection('admin-login-section');
                 }
@@ -1325,20 +1319,11 @@
             }
         }
 
-        async function sha256Hex(text) {
-            const encoder = new TextEncoder();
-            const data = encoder.encode(String(text));
-            const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-        }
-
         function isValidEmailFormat(email) {
             return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
         }
 
         async function verifyAdminSecure() {
-            const passInput = document.getElementById('admin-password');
             const emailInput = document.getElementById('admin-email');
             const emailPassInput = document.getElementById('admin-email-password');
             const alertBox = document.getElementById('login-alert');
@@ -1352,54 +1337,43 @@
                 return;
             }
 
-            const enteredPass = (passInput?.value || '').trim();
             const enteredEmail = (emailInput?.value || '').trim();
-            const enteredEmailPass = (emailPassInput?.value || '').trim() || enteredPass;
+            const enteredEmailPass = (emailPassInput?.value || '').trim();
 
-            if (!enteredPass || !enteredEmail) {
-                alertBox.textContent = '⚠️ يجب إدخال كلمة المرور والإيميل معاً لإتمام الدخول.';
+            if (!enteredEmail || !enteredEmailPass) {
+                alertBox.textContent = '⚠️ يجب إدخال البريد الإلكتروني وكلمة المرور معاً لإتمام الدخول.';
                 alertBox.style.display = 'block';
                 return;
             }
 
             if (!isValidEmailFormat(enteredEmail)) {
-                alertBox.textContent = '⚠️ يرجى إدخال بريد إلكتروني (إيميل) صحيح.';
+                alertBox.textContent = '⚠️ يرجى إدخال بريد إلكتروني صحيح.';
                 alertBox.style.display = 'block';
                 return;
             }
 
             try {
-                if (!ADMIN_PASS_SHA256) {
-                    ADMIN_PASS_SHA256 = await sha256Hex("7809339051990");
-                }
-                const enteredHash = await sha256Hex(enteredPass);
-
-                if (enteredHash === ADMIN_PASS_SHA256) {
-                    await signInWithFirebaseEmail(enteredEmail, enteredEmailPass);
-                    sessionStorage.setItem('aban_fb_email', enteredEmail);
-                    sessionStorage.removeItem(ADMIN_FAILS_KEY);
-                    sessionStorage.removeItem(ADMIN_LOCK_KEY);
-                    sessionStorage.setItem('aban_admin_logged', 'true');
-                    alertBox.style.display = 'none';
-                    await loadStudentsFromFirebase(true);
-                    showSection('admin-dashboard');
-                    renderStudentsList();
-                } else {
-                    const fails = Number(sessionStorage.getItem(ADMIN_FAILS_KEY) || 0) + 1;
-                    sessionStorage.setItem(ADMIN_FAILS_KEY, String(fails));
-
-                    if (fails >= MAX_ADMIN_ATTEMPTS) {
-                        sessionStorage.setItem(ADMIN_LOCK_KEY, String(now + LOCK_DURATION_MS));
-                        sessionStorage.setItem(ADMIN_FAILS_KEY, '0');
-                        alertBox.textContent = '🚫 تجاوزت الحد المسموح للمحاولات! تم القفل لمدة 30 ثانية.';
-                    } else {
-                        const left = MAX_ADMIN_ATTEMPTS - fails;
-                        alertBox.textContent = `❌ كلمة المرور غير صحيحة! المحاولات المتبقية قبل القفل المؤقت: ${left}`;
-                    }
-                    alertBox.style.display = 'block';
-                }
+                await signInWithFirebaseEmail(enteredEmail, enteredEmailPass);
+                sessionStorage.setItem('aban_fb_email', enteredEmail);
+                sessionStorage.removeItem(ADMIN_FAILS_KEY);
+                sessionStorage.removeItem(ADMIN_LOCK_KEY);
+                sessionStorage.setItem('aban_admin_logged', 'true');
+                alertBox.style.display = 'none';
+                await loadStudentsFromFirebase(true);
+                showSection('admin-dashboard');
+                renderStudentsList();
             } catch (err) {
-                alertBox.textContent = `⚠️ تعذر إتمام التحقق: ${err.message}`;
+                const fails = Number(sessionStorage.getItem(ADMIN_FAILS_KEY) || 0) + 1;
+                sessionStorage.setItem(ADMIN_FAILS_KEY, String(fails));
+
+                if (fails >= MAX_ADMIN_ATTEMPTS) {
+                    sessionStorage.setItem(ADMIN_LOCK_KEY, String(now + LOCK_DURATION_MS));
+                    sessionStorage.setItem(ADMIN_FAILS_KEY, '0');
+                    alertBox.textContent = '🚫 تجاوزت الحد المسموح للمحاولات! تم القفل لمدة 30 ثانية.';
+                } else {
+                    const left = MAX_ADMIN_ATTEMPTS - fails;
+                    alertBox.textContent = `❌ البريد الإلكتروني أو كلمة المرور غير صحيحة! المحاولات المتبقية: ${left}`;
+                }
                 alertBox.style.display = 'block';
             }
         }
